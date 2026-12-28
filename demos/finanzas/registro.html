@@ -1,0 +1,1674 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Registro de Egresos y Honorarios</title>
+<style>
+:root{
+  --bg:#faf9f5; --panel:#ffffff; --line:#e5e2d9; --fg:#1f1e1d; --muted:#6b6a65; --field:#ffffff;
+  --accent:#3a6fb0; --accent-fg:#ffffff; --ok:#2f7d4f; --ok-bg:#e6f3eb; --warn:#8a5208; --warn-bg:#fdf1dc; --bad:#b3261e; --bad-bg:#fbe7e5;
+  --shadow:0 6px 24px rgba(0,0,0,.14);
+  --sans: system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif; --serif: Georgia,"Times New Roman",serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#1f1e1d; --panel:#2a2927; --line:#3e3d39; --fg:#f2f0e9; --muted:#a29f95; --field:#1f1e1d;
+    --accent:#6f9fe0; --accent-fg:#111111; --ok:#6cc28f; --ok-bg:#1f3328; --warn:#e0a64a; --warn-bg:#3a2f1c; --bad:#f07b72; --bad-bg:#3d2422;
+    --shadow:0 6px 24px rgba(0,0,0,.5);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#1f1e1d; --panel:#2a2927; --line:#3e3d39; --fg:#f2f0e9; --muted:#a29f95; --field:#1f1e1d;
+  --accent:#6f9fe0; --accent-fg:#111111; --ok:#6cc28f; --ok-bg:#1f3328; --warn:#e0a64a; --warn-bg:#3a2f1c; --bad:#f07b72; --bad-bg:#3d2422;
+  --shadow:0 6px 24px rgba(0,0,0,.5);
+  color-scheme: dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:15px}
+.wrap{max-width:980px;margin:0 auto;padding:20px 16px 40px}
+.ancho .wrap{max-width:1600px}
+.head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+h1{font-family:var(--serif);font-weight:400;font-size:1.7rem;margin:0}
+.sub{color:var(--muted);margin:4px 0 16px;font-size:.9rem}
+.theme{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.theme button{font:inherit;font-size:.8rem;background:var(--panel);color:var(--muted);border:0;padding:5px 11px;cursor:pointer}
+.theme button+button{border-left:1px solid var(--line)}
+.theme button[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:16px;flex-wrap:wrap}
+.tab{background:none;border:0;border-bottom:2px solid transparent;padding:8px 14px;font:inherit;color:var(--muted);cursor:pointer}
+.tab[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--fg);font-weight:600}
+fieldset{border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:12px 16px 16px;margin:0 0 12px}
+legend{font-weight:600;padding:0 6px;font-size:.95rem}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:10px 14px}
+.g .w2{grid-column:span 2}
+@media (max-width:520px){.g .w2{grid-column:auto}}
+label{display:flex;flex-direction:column;gap:3px;font-size:.8rem;color:var(--muted);min-width:0}
+label .req{color:var(--bad)}
+input,select,textarea{font:inherit;font-size:.92rem;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:var(--field);color:var(--fg);width:100%;min-width:0}
+input[type=checkbox]{width:auto}
+textarea{min-height:60px;resize:vertical}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:-1px}
+.calc{display:flex;flex-direction:column;gap:3px;font-size:.8rem;color:var(--muted)}
+.calc b{font-family:var(--serif);font-weight:400;font-size:1.25rem;color:var(--fg)}
+.hint{font-size:.75rem;color:var(--muted)}
+.hint.nuevo{color:var(--accent)}
+.hint.mal{color:var(--bad)}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:4px 0 16px}
+.btn{font:inherit;font-weight:600;padding:9px 18px;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-fg);cursor:pointer}
+.btn.sec{background:var(--panel);color:var(--fg);border-color:var(--line);font-weight:400}
+.btn.peligro{background:var(--bad);border-color:var(--bad);color:#fff}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.sm{padding:5px 10px;font-size:.8rem}
+.btn.link{background:none;border:0;color:var(--accent);padding:4px 6px;font-weight:600}
+.btn.menu-btn{background:var(--panel);color:var(--fg);border:1px solid var(--line);font-weight:400;padding:4px 10px;font-size:.8rem}
+.msg{border-radius:8px;padding:10px 12px;font-size:.88rem;margin-bottom:12px;display:none}
+.msg.ok{display:block;background:var(--ok-bg);color:var(--ok)}
+.msg.warn{display:block;background:var(--warn-bg);color:var(--warn)}
+.msg.err{display:block;background:var(--bad-bg);color:var(--bad)}
+.msg ul{margin:6px 0;padding-left:18px}
+.msg .bar{margin:8px 0 0}
+.msg .btn.link{padding:0 4px;color:inherit;text-decoration:underline}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 16px}
+.panel h2{font-size:.95rem;margin:0 0 8px}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.84rem}
+td,th{padding:5px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+td.n,th.n{text-align:right}
+th{color:var(--muted);font-weight:600}
+.idnext{font-size:.85rem;color:var(--muted)}
+.idnext b{color:var(--fg)}
+.editando{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:var(--warn-bg);color:var(--warn);border-radius:8px;padding:8px 12px;margin-bottom:12px;font-size:.88rem}
+#loading{color:var(--muted);padding:24px 0}
+[hidden]{display:none!important}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;flex-wrap:wrap}
+.seg button{font:inherit;font-size:.82rem;background:var(--panel);color:var(--muted);border:0;padding:6px 12px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end;justify-content:space-between;margin-bottom:10px}
+.toolbar .bar{margin:0}
+.toolbar label{min-width:12rem}
+.filtros{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+.filtros input[type=search]{max-width:24rem}
+.cuenta{font-size:.8rem;color:var(--muted)}
+.chips{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9.5rem),1fr));gap:8px;margin-bottom:12px}
+.chip{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.chip .l{font-size:.75rem;color:var(--muted)}
+.chip .v{font-family:var(--serif);font-size:1.25rem}
+.badge{display:inline-block;font-size:.72rem;padding:1px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap;font-weight:400}
+.badge.ok{border-color:transparent;background:var(--ok-bg);color:var(--ok)}
+.badge.lista{border-color:var(--ok);color:var(--ok)}
+.badge.bad{border-color:transparent;background:var(--bad-bg);color:var(--bad)}
+.badge.warn{border-color:transparent;background:var(--warn-bg);color:var(--warn)}
+.empty{color:var(--muted);padding:20px;text-align:center}
+/* ---- tabla de honorarios mensual ---- */
+.tw{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:auto;max-height:75vh}
+.tw table{font-size:.82rem}
+.tw thead th{position:sticky;top:0;background:var(--panel);z-index:2;border-bottom:1px solid var(--line)}
+.tw td{vertical-align:middle}
+.tw .acc{position:sticky;right:0;background:var(--panel);box-shadow:-6px 0 6px -6px rgba(0,0,0,.25);z-index:1;text-align:right}
+.tw thead th.acc{z-index:3}
+@media (max-width:900px){.tw .acc{position:static;box-shadow:none}}
+#hm-tabla td.nom{white-space:normal;min-width:12rem;max-width:19rem}
+#hm-tabla td.nom b{font-weight:600}
+#hm-tabla td.nom .est{margin-left:6px}
+.sub2{color:var(--muted);font-size:.76rem}
+#hm-tabla td.cc{white-space:normal;min-width:8rem;max-width:11rem}
+#hm-tabla tr.sec td{background:color-mix(in srgb,var(--fg) 6%,var(--panel));font-weight:600}
+#hm-tabla tr.sec .sub{font-weight:400;color:var(--muted);margin-left:8px}
+#hm-tabla tr.sec td.acc{background:color-mix(in srgb,var(--fg) 6%,var(--panel))}
+#hm-tabla tr.vacia td{color:var(--muted);font-style:italic}
+#hm-tabla tr.conf td{background:color-mix(in srgb,var(--ok) 8%,var(--panel))}
+#hm-tabla tr.elim td{color:var(--muted);text-decoration:line-through}
+#hm-tabla tr.elim td.acc{text-decoration:none}
+#hm-tabla tr.saving{opacity:.6}
+#hm-tabla tr.aviso td{background:var(--warn-bg);color:var(--warn);white-space:normal}
+#hm-tabla tr.aviso.err td{background:var(--bad-bg);color:var(--bad)}
+#hm-tabla tr.aviso ul{margin:4px 0;padding-left:18px}
+#hm-tabla input,#hm-tabla select{padding:4px 6px;font-size:.82rem;border-radius:6px}
+#hm-tabla input.folio{width:5.2rem}
+#hm-tabla input.monto{width:6.6rem;text-align:right}
+#hm-tabla input[type=date]{width:8.2rem}
+#hm-tabla select.estado{width:7.2rem}
+#hm-tabla input.banco{width:8.5rem}
+#hm-tabla input.tcta{width:7rem}
+#hm-tabla input.ncta{width:7.5rem}
+.falta{color:var(--bad);font-size:.74rem;display:block}
+/* ---- menú de acciones ---- */
+.menu{position:fixed;z-index:50;min-width:13rem;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);padding:4px;display:flex;flex-direction:column}
+.menu button{font:inherit;font-size:.86rem;text-align:left;background:none;border:0;border-radius:6px;padding:7px 10px;color:var(--fg);cursor:pointer}
+.menu button:hover:not(:disabled),.menu button:focus-visible{background:color-mix(in srgb,var(--fg) 8%,transparent);outline:none}
+.menu button:disabled{color:var(--muted);cursor:default}
+.menu button.peligro{color:var(--bad)}
+.menu .nota{font-size:.72rem;color:var(--muted);display:block}
+.menu hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+/* ---- diálogos ---- */
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--fg);padding:0;width:min(880px,calc(100vw - 24px));max-height:calc(100vh - 32px)}
+dialog.chico{width:min(460px,calc(100vw - 24px))}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog form{padding:16px 18px}
+dialog h2{font-family:var(--serif);font-weight:400;margin:0 0 10px;font-size:1.3rem}
+dialog p{margin:0 0 10px;line-height:1.45}
+#pd-p{white-space:pre-line;max-height:50vh;overflow:auto}
+.dlg-bar{display:flex;gap:10px;justify-content:flex-end;margin-top:12px;position:sticky;bottom:0;background:var(--bg);padding-top:8px}
+/* ---- catálogo ---- */
+.ct-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,26rem),1fr));gap:12px}
+.ct-grid fieldset{margin:0}
+.ct-col{display:flex;flex-direction:column;gap:12px;min-width:0}
+.ct-sel{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 8px;padding:8px 10px;border-radius:10px;background:var(--accent-bg,rgba(196,30,110,.08));font-size:.85rem}
+.ct-sel #ct-proys-limpiar{margin-right:auto;padding:2px 4px}
+.ct-sel .btn{padding:5px 12px;font-size:.85rem}
+#ct-proys td.ck,#ct-proys th.ck{width:30px;padding-right:0}
+#ct-proys tr.marcada td{background:var(--accent-bg,rgba(196,30,110,.08))}
+#ct-proys tr.arch td{color:var(--muted)}
+#ct-proys-wrap{max-height:36rem;overflow:auto}
+#ct-tabla tr.area td{background:color-mix(in srgb,var(--fg) 6%,var(--panel));font-weight:600}
+#ct-tabla tr.arch td,#ct-fins tr.arch td{color:var(--muted)}
+
+/* =================== Tema de la demo =================== */
+:root{
+  --tema-navy:#1D3B36; --tema-navy2:#234A43; --tema-magenta:#A8480F; --tema-pink:#C85A17; --tema-rosa:#F0A868; --tema-lav:#F6F7F4; --tema-lav2:#E8EBE4;
+  --sans: Arial, "Helvetica Neue", Helvetica, sans-serif; --serif: Arial, "Helvetica Neue", Helvetica, sans-serif;
+  --bg:#F6F7F4; --panel:#FFFFFF; --line:#DDE1DA; --fg:#1D3B36; --muted:#57655F;
+  --ok:#1F7A55; --warn:#8A5208; --bad:#B42318;
+  --franja:linear-gradient(90deg,#1D3B36 0%,#2F6355 55%,#C85A17 100%);
+  --banda:linear-gradient(115deg,#1D3B36 0%,#234A43 55%,#2F6355 100%);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#12211E; --panel:#1A2E2A; --line:#2F4842; --fg:#F6F7F4; --muted:#AFC0B9;
+    --ok:#6FD3A2; --warn:#F0B45A; --bad:#FF8A80;
+    --banda:linear-gradient(115deg,#0C1816 0%,#16302B 55%,#1F4A41 100%);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#12211E; --panel:#1A2E2A; --line:#2F4842; --fg:#F6F7F4; --muted:#AFC0B9;
+  --ok:#6FD3A2; --warn:#F0B45A; --bad:#FF8A80;
+  --banda:linear-gradient(115deg,#0C1816 0%,#16302B 55%,#1F4A41 100%);
+  color-scheme: dark;
+}
+html,body{font-family:var(--sans)}
+/* encabezado tipo portada */
+.marca{position:relative;background:var(--banda);color:#fff;border-radius:14px;padding:22px 24px 26px;margin-bottom:18px;overflow:hidden;display:flex;gap:16px;align-items:center;justify-content:space-between}
+.marca::after{content:"";position:absolute;left:0;right:0;bottom:0;height:5px;background:var(--franja)}
+.marca .ceja{display:flex;align-items:center;gap:10px;margin:0 0 8px;font-size:.7rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--tema-rosa)}
+.marca .ceja::before{content:"";width:28px;height:3px;border-radius:2px;background:var(--tema-pink)}
+.marca h1{font-family:var(--sans);font-weight:700;letter-spacing:.02em;color:#fff;font-size:1.75rem;margin:0}
+.marca .sub{color:#D3E0DB;margin:6px 0 0;max-width:52rem}
+.marca .der{display:flex;flex-direction:column;align-items:flex-end;gap:10px;flex:0 0 auto}
+.marca .masc{width:86px;height:86px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.marca .masc img{width:70px;height:auto}
+.marca .theme{border-color:rgba(255,255,255,.35)}
+.marca .theme button{background:transparent;color:#D3E0DB}
+.marca .theme button+button{border-left-color:rgba(255,255,255,.35)}
+.marca .theme button[aria-pressed="true"]{background:#fff;color:var(--tema-navy)}
+@media (max-width:640px){.marca{flex-direction:column;align-items:flex-start}.marca .der{flex-direction:row-reverse;align-items:center;width:100%;justify-content:space-between}.marca .masc{width:64px;height:64px}.marca .masc img{width:52px}.marca h1{font-size:1.4rem}}
+/* pie con la franja */
+.pie{margin-top:28px;border-top:5px solid transparent;border-image:var(--franja) 1;padding-top:8px;display:flex;justify-content:space-between;font-size:.7rem;color:var(--muted);letter-spacing:.08em}
+.pie b{letter-spacing:.32em;color:var(--tema-pink)}
+
+:root{ --field:#FFFFFF; --accent:#A8480F; --accent-fg:#FFFFFF; --ok-bg:#E3F3EC; --warn-bg:#FDF1DC; --bad-bg:#FDECEA; --sec-bg:#E8EBE4; --shadow:0 8px 28px rgba(29,59,54,.18); }
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --field:#152723; --accent:#F0A868; --accent-fg:#1D3B36; --ok-bg:#17382D; --warn-bg:#3B2F1B; --bad-bg:#45202A; --sec-bg:#233B36; --shadow:0 8px 28px rgba(0,0,0,.5); } }
+:root[data-theme="dark"]{ --field:#152723; --accent:#F0A868; --accent-fg:#1D3B36; --ok-bg:#17382D; --warn-bg:#3B2F1B; --bad-bg:#45202A; --sec-bg:#233B36; --shadow:0 8px 28px rgba(0,0,0,.5); }
+.tabs{border-bottom:1px solid var(--line)}
+.tab{font-weight:600;letter-spacing:.01em}
+.tab[aria-selected="true"]{color:var(--fg);border-bottom:3px solid var(--tema-pink);font-weight:700}
+legend{color:var(--fg);font-weight:700;letter-spacing:.02em}
+fieldset{border-radius:12px}
+.btn{border-radius:8px;letter-spacing:.01em}
+.btn:not(.sec):not(.link):not(.menu-btn):not(.peligro):hover:not(:disabled){filter:brightness(1.08)}
+.calc b,.chip .v{font-family:var(--sans);font-weight:700}
+.chip{border-top:3px solid var(--tema-rosa)}
+.chip .l{text-transform:uppercase;letter-spacing:.08em;font-size:.66rem;font-weight:700;color:var(--muted)}
+#hm-tabla tr.sec td{background:var(--sec-bg);color:var(--fg)}
+#hm-tabla tr.sec td:nth-child(2){border-left:3px solid var(--tema-pink)}
+#hm-tabla tr.sec td.acc{background:var(--sec-bg)}
+.seg button[aria-pressed="true"],.theme button[aria-pressed="true"]{background:var(--tema-navy);color:#fff}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .seg button[aria-pressed="true"]{background:var(--tema-rosa);color:var(--tema-navy)} }
+:root[data-theme="dark"] .seg button[aria-pressed="true"]{background:var(--tema-rosa);color:var(--tema-navy)}
+.badge.lista{border-color:var(--ok);color:var(--ok)}
+dialog h2{font-family:var(--sans);font-weight:700}
+.panel h2{letter-spacing:.02em}
+
+.marca .logo{display:inline-flex;align-items:center;background:#fff;border-radius:10px;padding:6px 12px;margin:0 0 12px;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+.marca .logo img{height:42px;width:auto;display:block}
+@media (max-width:640px){.marca .logo img{height:34px}}
+
+.fiesta{display:flex;gap:16px;align-items:center;background:linear-gradient(100deg,var(--panel) 0%,color-mix(in srgb,var(--tema-rosa) 22%,var(--panel)) 100%);border:1px solid var(--line);border-left:4px solid var(--tema-pink);border-radius:12px;padding:10px 18px;margin-bottom:12px}
+.fiesta img{width:74px;height:auto;flex:0 0 auto}
+.fiesta b{display:block;font-size:1.05rem;color:var(--fg)}
+.fiesta span{color:var(--muted);font-size:.88rem}
+.demo{margin:0;padding:8px 16px;background:#FBE9B7;color:#3a2c05;font-size:14px;line-height:1.4;display:flex;flex-wrap:wrap;gap:2px 18px;align-items:center}
+.demo a,.demo button{color:inherit;font:inherit;text-decoration:underline;background:none;border:0;padding:4px 0;cursor:pointer}
+.marca .logo{gap:10px;color:#1D3B36;font-size:1.05rem}
+</style>
+</head>
+<body>
+<p class="demo"><span><b>Demo</b> con empresa, personas y montos ficticios. Lo que cambies se borra al cerrar la pestaña.</span> <a href="index.html">Abrir el dashboard</a> <button type="button" onclick="reiniciarDemo()">Reiniciar datos</button> <a href="../../">Volver al portafolio</a></p>
+<div class="wrap">
+  <header class="marca"><div><div class="logo"><svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#C85A17"/><path d="M9 23V14M16 23V9M23 23v-6" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg><b>Corporación Ejemplo</b></div><p class="ceja">Administración y Finanzas</p><h1>Registro de Egresos y Honorarios</h1><p class="sub">Agrega, modifica y elimina movimientos de la hoja ESTRUCTURA_DEFINITIVA. Área, financiamiento por defecto, IVA, total, retención y líquido los calcula la planilla. <span id="who"></span></p></div><div class="der"><div class="theme" role="group" aria-label="Tema"><button type="button" data-t="auto">Auto</button><button type="button" data-t="light">Claro</button><button type="button" data-t="dark">Oscuro</button></div></div></header>
+
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" data-tab="egresos" aria-selected="true">Egreso</button>
+    <button class="tab" role="tab" data-tab="mensual" aria-selected="false">Honorarios Mensual</button>
+    <button class="tab" role="tab" data-tab="movimientos" aria-selected="false">Movimientos</button>
+    <button class="tab" role="tab" data-tab="catalogo" aria-selected="false">Catálogo</button>
+  </div>
+
+  <div id="loading">Cargando listas desde las planillas…</div>
+
+  <!-- ================= EGRESO ================= -->
+  <section id="egresos" hidden>
+    <div class="editando" id="eg-editando" hidden><span id="eg-editando-t"></span><button class="btn sec sm" type="button" id="eg-cancelar">Cancelar edición</button></div>
+    <div class="msg" id="eg-msg"></div>
+    <form id="eg-form" autocomplete="off" novalidate>
+      <p class="idnext" id="eg-idnext">Se guardará como <b id="eg-id">—</b></p>
+      <fieldset><legend>Documento</legend><div class="g">
+        <label><span>Tipo de documento <span class="req">*</span></span><select name="tipo_documento" required></select></label>
+        <label>N° de documento (folio)<input name="n_documento" placeholder="ej: 1234 o PENDIENTE"></label>
+        <label><span>Fecha de emisión <span class="req">*</span></span><input type="date" name="fecha_emision" required></label>
+        <label>Fecha de vencimiento<input type="date" name="fecha_vencimiento"></label>
+        <label>Fecha de pago<input type="date" name="fecha_pago"></label>
+        <label><span>Estado de pago <span class="req">*</span></span><select name="estado_pago" required></select></label>
+      </div></fieldset>
+
+      <fieldset><legend>Proveedor</legend><div class="g">
+        <label>RUT<input name="rut_proveedor" list="dl-eg-rut" placeholder="12.345.678-9"><span class="hint" id="eg-rut-hint"></span></label>
+        <label class="w2"><span>Proveedor <span class="req">*</span></span><input name="proveedor" list="dl-eg-prov" required><span class="hint" id="eg-prov-hint">Elige uno de la lista o escribe uno nuevo.</span></label>
+        <label class="w2">Descripción<textarea name="descripcion"></textarea></label>
+        <label>Tipo de gasto<input name="tipo_gasto" list="dl-eg-tg"></label>
+      </div></fieldset>
+
+      <fieldset><legend>Clasificación</legend><div class="g">
+        <label><span>Área <span class="req">*</span></span><select name="area_sel" required></select></label>
+        <label class="w2"><span>Centro de costo <span class="req">*</span></span><select name="centro_costo" required disabled></select><span class="hint">Primero elige el área.</span></label>
+        <label>Financiamiento<select name="financiamiento_manual"></select><span class="hint">Déjalo en «según catálogo» salvo excepciones.</span></label>
+        <label>Proyecto<select name="proyecto"></select></label>
+        <label>Cuenta contable<input name="cuenta_contable"></label>
+      </div></fieldset>
+
+      <fieldset><legend>Montos</legend><div class="g">
+        <label><span>Divisa <span class="req">*</span></span><select name="divisa" required></select></label>
+        <label>Tipo de cambio<input type="number" name="tipo_cambio" step="any" min="0" value="1"></label>
+        <label>Monto neto (CLP)<input type="number" name="monto_neto" step="1" min="0" inputmode="numeric"></label>
+        <label>Monto exento (CLP)<input type="number" name="monto_exento" step="1" min="0" inputmode="numeric"></label>
+        <div class="calc">IVA<b id="eg-iva">—</b></div>
+        <div class="calc">Total<b id="eg-total">—</b></div>
+      </div>
+      <p class="hint" id="eg-divisa-hint" hidden>Los montos se registran en pesos: multiplica el monto en moneda extranjera por el tipo de cambio.</p>
+      <p class="hint">El IVA (19%) solo se calcula para «Factura afecta», sobre el monto neto.</p></fieldset>
+
+      <fieldset><legend>Otros</legend><div class="g">
+        <label>N° de rendición<input name="n_rendicion" placeholder="ej: Rendición 2"></label>
+        <label>Referencia del documento<input name="link_documento" placeholder="ej: Factura 12"></label>
+        <label class="w2">URL del documento<input type="url" name="url_documento" placeholder="https://drive.google.com/…"></label>
+        <label>¿Tiene pendientes?<select name="tiene_pendientes"><option>No</option><option>Sí</option></select></label>
+        <label class="w2">Observaciones<textarea name="observaciones"></textarea></label>
+      </div></fieldset>
+
+      <div class="bar"><button class="btn" type="submit" id="eg-ok">Guardar egreso</button><button class="btn sec" type="reset" id="eg-limpiar">Limpiar</button>
+        <button class="btn link" type="button" id="eg-ir-mov">Ver, modificar o eliminar egresos ingresados</button></div>
+    </form>
+  </section>
+
+  <!-- ================= HONORARIOS MENSUAL ================= -->
+  <section id="mensual" hidden>
+    <div class="toolbar">
+      <div style="display:flex;gap:8px;align-items:flex-end">
+        <label>Mes<select id="hm-mes"></select></label>
+        <button class="btn menu-btn" type="button" id="hm-mes-menu" aria-haspopup="menu" style="padding:8px 10px">Opciones del mes ▾</button>
+      </div>
+      <div class="bar">
+        <button class="btn sec" type="button" id="hm-crear" hidden></button>
+        <button class="btn sec" type="button" id="hm-add-sec">Agregar sección</button>
+        <button class="btn sec" type="button" id="hm-agregar">Agregar línea</button>
+        <button class="btn" type="button" id="hm-confirmar" disabled>Confirmar seleccionadas</button>
+      </div>
+    </div>
+    <div class="filtros">
+      <input type="search" id="hm-buscar" placeholder="Buscar nombre, RUT, sección, centro de costo, cargo, folio o banco" aria-label="Buscar en el mes">
+      <div class="seg" id="hm-estado" role="group" aria-label="Estado de las líneas">
+        <button type="button" data-e="activas" aria-pressed="true">Todas</button><button type="button" data-e="pendientes" aria-pressed="false">Pendientes</button><button type="button" data-e="listas" aria-pressed="false">Listas para confirmar</button><button type="button" data-e="confirmadas" aria-pressed="false">Confirmadas</button><button type="button" data-e="eliminadas" aria-pressed="false">Eliminadas</button>
+      </div>
+      <button class="btn link" type="button" id="hm-sel-listas">Seleccionar todas las listas</button>
+      <span class="cuenta" id="hm-cuenta"></span>
+    </div>
+    <div class="msg" id="hm-msg"></div>
+    <div class="msg warn" id="hm-vinc" hidden></div>
+    <div class="fiesta" id="hm-fiesta" hidden><svg class="ok" viewBox="0 0 48 48" width="56" height="56" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#1F7A55"/><path d="M14 25l7 7 14-16" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg><div><b id="hm-fiesta-t"></b><span id="hm-fiesta-s"></span></div></div>
+    <div class="chips" id="hm-chips"></div>
+    <div class="tw"><table id="hm-tabla">
+      <thead><tr>
+        <th><input type="checkbox" id="hm-sel-todo" aria-label="Seleccionar las listas visibles"></th>
+        <th>Nombre</th><th>Centro de costo</th><th>Doc.</th><th>N° boleta</th>
+        <th>Fecha emisión</th><th>Fecha pago</th><th class="n">Monto bruto</th><th class="n">Líquido</th><th>Estado pago</th>
+        <th>Banco</th><th>Tipo de cuenta</th><th>N° de cuenta</th><th class="acc"><span class="sub2">Acciones</span></th>
+      </tr></thead>
+      <tbody></tbody>
+    </table></div>
+    <p class="hint">Boleta, fechas, monto, estado de pago y datos bancarios se editan directo en la tabla y se guardan al salir del campo. Una línea está <b>lista para confirmar</b> cuando tiene centro de costo, tipo de documento, monto y (si tiene retención) fecha de emisión. Al confirmar se crea el movimiento en la base; una línea confirmada se puede editar (se actualiza también la base) o revertir (se borra el movimiento y la línea vuelve a pendiente).</p>
+  </section>
+
+  <!-- ================= MOVIMIENTOS ================= -->
+  <section id="movimientos" hidden>
+    <div class="filtros">
+      <div class="seg" id="mv-tipo" role="group" aria-label="Tipo de movimiento">
+        <button type="button" data-t="egreso" aria-pressed="true">Egresos</button><button type="button" data-t="honorario" aria-pressed="false">Honorarios</button>
+      </div>
+      <label style="flex-direction:row;align-items:center;gap:6px">Mes <select id="mv-mes" style="width:auto"></select></label>
+      <input type="search" id="mv-buscar" placeholder="Buscar id, proveedor o persona, RUT, centro, documento…" aria-label="Buscar movimientos">
+      <span class="cuenta" id="mv-cuenta"></span>
+    </div>
+    <div class="msg" id="mv-msg"></div>
+    <div class="tw"><table id="mv-tabla">
+      <thead><tr><th>Id</th><th id="mv-th-fecha">Emisión</th><th id="mv-th-quien">Proveedor</th><th>Centro de costo</th><th>Documento</th><th class="n">Monto</th><th>Estado de pago</th><th class="acc"><span class="sub2">Acciones</span></th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+    <div class="bar" style="margin-top:10px"><button class="btn sec" type="button" id="mv-mas" hidden>Ver más</button></div>
+    <p class="hint">Modificar reescribe solo los datos de ingreso: área, financiamiento por defecto, IVA, total y retención se vuelven a calcular. Eliminar borra la fila de la base y deja una copia completa en la pestaña REGISTRO_WEB. Los honorarios que vienen de Honorarios Mensual quedan sincronizados con su línea (al eliminarlos, la línea vuelve a quedar pendiente). Ojo: en honorarios, el id_pago lo numera la planilla dentro de cada período, así que al eliminar uno los siguientes del mismo período se renumeran.</p>
+  </section>
+
+  <!-- ================= CATÁLOGO ================= -->
+  <section id="catalogo" hidden>
+    <div class="msg" id="ct-msg"></div>
+    <div class="ct-grid">
+      <fieldset><legend>Nuevo centro de costo</legend><div class="g">
+        <label><span>Área <span class="req">*</span></span><select id="ct-area"></select></label>
+        <label id="ct-area-nueva-l" hidden><span>Nombre de la nueva área <span class="req">*</span></span><input id="ct-area-nueva"></label>
+        <label><span>Centro de costo <span class="req">*</span></span><input id="ct-centro"></label>
+        <label><span>Financiamiento por defecto <span class="req">*</span></span><select id="ct-fin"></select></label>
+        <label id="ct-fin-nuevo-l" hidden><span>Nombre del nuevo financiamiento <span class="req">*</span></span><input id="ct-fin-nuevo"></label>
+      </div>
+      <p class="hint">Para crear un área nueva, elige «Nueva área…» y agrega su primer centro de costo. Se guarda en la pestaña CATALOGO de las dos planillas.</p>
+      <div class="bar"><button class="btn" type="button" id="ct-add-centro">Agregar centro de costo</button></div></fieldset>
+      <div class="ct-col"><fieldset><legend>Nuevo financiamiento</legend><div class="g">
+        <label><span>Nombre <span class="req">*</span></span><input id="ct-fin-solo"></label>
+      </div>
+      <p class="hint">Queda disponible para elegir en egresos y honorarios.</p>
+      <div class="bar"><button class="btn" type="button" id="ct-add-fin">Agregar financiamiento</button></div></fieldset>
+      <fieldset><legend>Nuevo proyecto</legend><div class="g">
+        <label><span>Nombre <span class="req">*</span></span><input id="ct-proy-solo"></label>
+      </div>
+      <p class="hint">Queda disponible en el campo «Proyecto» de egresos y honorarios.</p>
+      <div class="bar"><button class="btn" type="button" id="ct-add-proy">Agregar proyecto</button></div></fieldset></div>
+    </div>
+    <div class="filtros" style="margin-top:12px">
+      <input type="search" id="ct-buscar" placeholder="Buscar área, centro, financiamiento o proyecto" aria-label="Buscar en el catálogo">
+      <label style="flex-direction:row;align-items:center;gap:6px;font-size:.85rem;color:var(--fg)"><input type="checkbox" id="ct-ver-arch"> Mostrar archivados</label>
+    </div>
+    <p class="hint">Archivar deja de ofrecer el área, centro, financiamiento o proyecto en los formularios. Lo ya registrado no cambia y sigue apareciendo en la planilla y el dashboard. Se puede reactivar cuando quieras.</p>
+    <div class="ct-grid" style="align-items:start">
+      <div class="panel"><h2>Áreas y centros de costo</h2><div class="tbl"><table id="ct-tabla"><thead><tr><th>Centro de costo</th><th>Financiamiento por defecto</th><th></th></tr></thead><tbody></tbody></table></div></div>
+      <div class="ct-col"><div class="panel"><h2>Financiamientos</h2><div class="tbl"><table id="ct-fins"><thead><tr><th>Financiamiento</th><th class="n">Centros activos que lo usan</th><th></th></tr></thead><tbody></tbody></table></div></div>
+      <div class="panel"><h2>Proyectos</h2>
+        <p class="hint" style="margin:0 0 8px">Marca varios para archivarlos juntos. Tip: busca (por ejemplo «digital») y marca la casilla del encabezado para elegir todos los que aparecen; con Mayús + clic marcas un rango.</p>
+        <div class="ct-sel" id="ct-proys-sel" hidden><b id="ct-proys-n"></b>
+          <button class="btn link" type="button" id="ct-proys-limpiar" title="Quitar la selección">Quitar</button>
+          <button class="btn" type="button" id="ct-proys-arch">Archivar</button>
+          <button class="btn sec" type="button" id="ct-proys-react">Reactivar</button></div>
+        <div class="tbl" id="ct-proys-wrap"><table id="ct-proys"><thead><tr><th class="ck"><input type="checkbox" id="ct-proys-todos" aria-label="Seleccionar todos los proyectos que se ven"></th><th>Proyecto</th><th></th></tr></thead><tbody></tbody></table></div></div></div>
+    </div>
+  </section>
+
+  <!-- diálogo de honorario: línea mensual (nueva / editar) o movimiento de la base -->
+  <dialog id="hd">
+    <form id="hd-form" method="dialog" autocomplete="off" novalidate>
+      <h2 id="hd-t">Editar línea</h2>
+      <p class="hint" id="hd-sub"></p>
+      <div class="msg" id="hd-msg"></div>
+      <fieldset><legend>Persona</legend><div class="g">
+        <label class="w2"><span>Nombre <span class="req">*</span></span><input name="nombre" list="dl-hd-nom" required><span class="hint" id="hd-nom-hint"></span></label>
+        <label>RUT<input name="rut" list="dl-hd-rut" placeholder="12.345.678-9"><span class="hint" id="hd-rut-hint"></span></label>
+        <label>Cargo (categoría)<input name="categoria" list="dl-hd-cat"></label>
+        <label class="w2" id="hd-sec-l">Sección<select name="seccion"></select></label>
+      </div></fieldset>
+      <fieldset><legend>Clasificación</legend><div class="g">
+        <label><span>Área <span class="req">*</span></span><select name="area_sel"></select></label>
+        <label class="w2"><span>Centro de costo <span class="req">*</span></span><select name="centro_costo" disabled></select><span class="hint">Primero elige el área.</span></label>
+        <label>Financiamiento<select name="financiamiento"></select></label>
+        <label>Proyecto<select name="proyecto"></select></label>
+      </div></fieldset>
+      <fieldset><legend>Boleta y pago</legend><div class="g">
+        <label><span>Tipo de documento <span class="req">*</span></span><select name="tipo_documento"></select></label>
+        <label>N° boleta (folio)<input name="folio"></label>
+        <label><span>Fecha de emisión <span class="req" id="hd-fe-req">*</span></span><input type="date" name="fecha_emision"></label>
+        <label>Fecha de pago<input type="date" name="fecha_pago"></label>
+        <label><span>Período (mes trabajado) <span class="req">*</span></span><input type="month" name="periodo"></label>
+        <label>Estado de la solicitud<select name="estado_solicitud"></select></label>
+        <label><span>Estado de pago <span class="req">*</span></span><select name="estado_pago"></select></label>
+      </div></fieldset>
+      <fieldset><legend>Monto</legend><div class="g">
+        <label><span>Monto bruto (CLP) <span class="req">*</span></span><input type="number" name="monto_bruto" step="1" min="0" inputmode="numeric"></label>
+        <div class="calc">Tasa de retención<b id="hd-tasa">—</b></div>
+        <div class="calc">Retención<b id="hd-ret">—</b></div>
+        <div class="calc">Líquido<b id="hd-liq">—</b></div>
+      </div><p class="hint">La tasa depende del año de la <b>fecha de emisión</b> de la boleta (pestaña PARAM_RETENCION). Convenio, ad honorem y sin documento no tienen retención.</p></fieldset>
+      <fieldset id="hd-fs-banco"><legend>Datos bancarios y contacto</legend><div class="g">
+        <label>Banco<input name="banco" list="dl-hd-banco"></label>
+        <label>Tipo de cuenta<input name="tipo_cuenta" list="dl-hd-tcta"></label>
+        <label>N° de cuenta<input name="numero_cuenta"></label>
+        <label>Correo<input type="email" name="correo"></label>
+        <label class="w2">Detalle del contrato<textarea name="detalle" placeholder="ej: 01/08/2026 al 31/12/2026, relatorías"></textarea></label>
+      </div></fieldset>
+      <fieldset><legend>Otros</legend><div class="g">
+        <label>Id movimiento ERP<input name="id_movimiento_erp"></label>
+        <label>¿Tiene pendientes?<select name="tiene_pendientes"><option>No</option><option>Sí</option></select></label>
+        <label class="w2">Observaciones<textarea name="observaciones"></textarea></label>
+      </div></fieldset>
+      <div class="dlg-bar"><button class="btn sec" type="button" id="hd-cancel">Cancelar</button><button class="btn" type="submit" id="hd-ok">Guardar</button></div>
+    </form>
+  </dialog>
+
+  <!-- diálogo genérico: confirmar, pedir un nombre o elegir una opción -->
+  <dialog id="pd" class="chico">
+    <form id="pd-form" method="dialog" novalidate>
+      <h2 id="pd-t"></h2>
+      <p id="pd-p"></p>
+      <label id="pd-in-l" hidden><span id="pd-in-t"></span><input id="pd-in"></label>
+      <label id="pd-sel-l" hidden><span id="pd-sel-t"></span><select id="pd-sel"></select></label>
+      <div class="msg" id="pd-msg"></div>
+      <div class="dlg-bar"><button class="btn sec" type="button" id="pd-cancel">Cancelar</button><button class="btn" type="submit" id="pd-ok">Aceptar</button></div>
+    </form>
+  </dialog>
+
+  <div class="menu" id="menu" role="menu" hidden></div>
+
+  <datalist id="dl-eg-rut"></datalist><datalist id="dl-eg-prov"></datalist><datalist id="dl-eg-tg"></datalist>
+  <datalist id="dl-hd-nom"></datalist><datalist id="dl-hd-rut"></datalist><datalist id="dl-hd-cat"></datalist><datalist id="dl-hd-banco"></datalist><datalist id="dl-hd-tcta"></datalist>
+</div>
+
+<script src="planillas.js"></script>
+<script src="servidor-registro.js"></script>
+<script>
+(function () {
+  'use strict';
+  var D = null;
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var fmt = function (v) { return '$' + Math.round(v).toLocaleString('es-CL'); };
+  var num = function (v) { var n = Number(String(v == null ? '' : v).replace(',', '.')); return isFinite(n) ? n : 0; };
+  var normRut = function (v) { return String(v || '').replace(/[^0-9kK]/g, '').toUpperCase(); };
+  var normTxt = function (v) { return String(v || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim(); };
+  var esc = function (s) { var d = document.createElement('div'); d.textContent = s == null ? '' : s; return d.innerHTML; };
+  var SIN_RET = ['Convenio', 'Ad honorem', 'Sin documento'];
+  var MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  function mesLargo(m) { var p = String(m || '').split('-'); return p.length === 2 ? MESES[+p[1] - 1] + ' ' + p[0] : m; }
+  function mesSiguiente(m) { var p = m.split('-'), y = +p[0], n = +p[1] + 1; if (n > 12) { n = 1; y++; } return y + '-' + String(n).padStart(2, '0'); }
+  function fechaCorta(f) { var p = String(f || '').split('-'); return p.length === 3 ? p[2] + '-' + p[1] + '-' + p[0] : (f || ''); }
+
+  function el(tag, attrs, kids) {
+    var e = document.createElement(tag);
+    if (attrs) Object.keys(attrs).forEach(function (k) {
+      if (k === 'text') e.textContent = attrs[k];
+      else if (k === 'cls') e.className = attrs[k];
+      else if (k.slice(0, 2) === 'on') e.addEventListener(k.slice(2), attrs[k]);
+      else if (attrs[k] !== null && attrs[k] !== undefined && attrs[k] !== false) e.setAttribute(k, attrs[k] === true ? '' : attrs[k]);
+    });
+    (kids || []).forEach(function (c) { if (c != null) e.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); });
+    return e;
+  }
+  function llamar(fn, args, ok, fail) {
+    var r = google.script.run.withSuccessHandler(ok).withFailureHandler(function (e) { if (fail) fail(e && e.message || String(e)); });
+    r[fn].apply(r, args);
+  }
+  function msg(elm, kind, html) { elm.className = 'msg ' + kind; elm.innerHTML = html; try { elm.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {} }
+  function limpiarMsg(elm) { elm.className = 'msg'; elm.innerHTML = ''; }
+  function avisosHtml(avisos, boton) {
+    return '<b>Revisa antes de guardar:</b><ul>' + avisos.map(function (a) { return '<li>' + esc(a) + '</li>'; }).join('') + '</ul>' +
+      '<div class="bar"><button class="btn sm" type="button" data-go>' + esc(boton || 'Guardar de todos modos') + '</button><button class="btn sec sm" type="button" data-no>Corregir</button></div>';
+  }
+
+  /* ---------- tema ---------- */
+  function setTheme(t) {
+    if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); else { t = 'auto'; document.documentElement.removeAttribute('data-theme'); }
+    document.querySelectorAll('.theme button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.t === t)); });
+    try { localStorage.setItem('demo-dash-tema', t); } catch (e) {}
+  }
+  document.querySelectorAll('.theme button').forEach(function (b) { b.addEventListener('click', function () { setTheme(b.dataset.t); }); });
+  var tg = 'auto'; try { tg = localStorage.getItem('demo-dash-tema') || 'auto'; } catch (e) {}
+  setTheme(tg);
+
+  /* ---------- pestañas ---------- */
+  var SECCIONES = ['egresos', 'mensual', 'movimientos', 'catalogo'], onTab = {}, current = 'egresos';
+  function showTab(id) {
+    current = id;
+    document.querySelectorAll('.tab').forEach(function (t) { t.setAttribute('aria-selected', String(t.dataset.tab === id)); });
+    document.body.classList.toggle('ancho', id === 'mensual' || id === 'movimientos');
+    cerrarMenu();
+    if (D) { SECCIONES.forEach(function (s) { $('#' + s).hidden = id !== s; }); if (onTab[id]) onTab[id](); }
+  }
+  document.querySelectorAll('.tab').forEach(function (t) { t.addEventListener('click', function () { showTab(t.dataset.tab); }); });
+
+  /* ---------- menú de acciones ---------- */
+  var menuEl = $('#menu'), menuDe = null;
+  function abrirMenu(btn, items) {
+    if (menuDe === btn) { cerrarMenu(); return; }
+    cerrarMenu();
+    menuEl.replaceChildren();
+    items.forEach(function (it) {
+      if (it === '-') { menuEl.appendChild(el('hr')); return; }
+      var b = el('button', { type: 'button', role: 'menuitem', cls: it.peligro ? 'peligro' : null, disabled: !!it.disabled }, [it.label, it.nota ? el('span', { cls: 'nota', text: it.nota }) : null]);
+      b.addEventListener('click', function () { cerrarMenu(); it.fn(); });
+      menuEl.appendChild(b);
+    });
+    menuEl.hidden = false; menuDe = btn; btn.setAttribute('aria-expanded', 'true');
+    posicionarMenu();
+    var first = menuEl.querySelector('button:not(:disabled)'); if (first) first.focus({ preventScroll: true });
+  }
+  /** Ubica el menú junto a su botón; si el botón salió de la vista, lo cierra. */
+  function posicionarMenu() {
+    if (!menuDe) return;
+    var r = menuDe.getBoundingClientRect(), w = menuEl.offsetWidth, h = menuEl.offsetHeight;
+    if (r.bottom < 0 || r.top > window.innerHeight || !r.width) { cerrarMenu(); return; }
+    var left = Math.min(Math.max(8, r.right - w), window.innerWidth - w - 8), top = r.bottom + 4;
+    if (top + h > window.innerHeight - 8) top = Math.max(8, r.top - h - 4);
+    menuEl.style.left = left + 'px'; menuEl.style.top = top + 'px';
+  }
+  function cerrarMenu() { if (menuDe) { menuDe.setAttribute('aria-expanded', 'false'); var b = menuDe; menuDe = null; menuEl.hidden = true; if (document.activeElement && menuEl.contains(document.activeElement)) b.focus(); } menuEl.hidden = true; }
+  document.addEventListener('mousedown', function (e) { if (menuDe && !menuEl.contains(e.target) && e.target !== menuDe) cerrarMenu(); });
+  document.addEventListener('keydown', function (e) {
+    if (menuEl.hidden) return;
+    var bs = Array.prototype.slice.call(menuEl.querySelectorAll('button:not(:disabled)')), i = bs.indexOf(document.activeElement);
+    if (e.key === 'Escape') { e.preventDefault(); cerrarMenu(); }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); (bs[i + 1] || bs[0]).focus(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); (bs[i - 1] || bs[bs.length - 1]).focus(); }
+    else if (e.key === 'Tab') cerrarMenu();
+  });
+  window.addEventListener('resize', cerrarMenu);
+  document.addEventListener('scroll', function (e) { if (menuDe && !menuEl.contains(e.target)) posicionarMenu(); }, true);
+  function botonMenu(etiqueta, aria, items) {
+    var b = el('button', { type: 'button', cls: 'btn menu-btn', 'aria-haspopup': 'menu', 'aria-expanded': 'false', 'aria-label': aria, text: etiqueta });
+    b.addEventListener('click', function () { abrirMenu(b, typeof items === 'function' ? items() : items); });
+    return b;
+  }
+
+  /* ---------- diálogo genérico ---------- */
+  var pd = $('#pd'), pdCb = null;
+  /** o = { titulo, texto, input:{label,value}, select:{label,options:[[valor,texto]],value}, ok, peligro } ; cb(valor, cerrar, error) */
+  function pedir(o, cb) {
+    $('#pd-t').textContent = o.titulo; $('#pd-p').textContent = o.texto || ''; $('#pd-p').hidden = !o.texto;
+    $('#pd-in-l').hidden = !o.input; $('#pd-sel-l').hidden = !o.select; limpiarMsg($('#pd-msg'));
+    if (o.input) { $('#pd-in-t').textContent = o.input.label; $('#pd-in').value = o.input.value || ''; }
+    if (o.select) {
+      $('#pd-sel-t').textContent = o.select.label; var s = $('#pd-sel'); s.replaceChildren();
+      o.select.options.forEach(function (x) { s.appendChild(el('option', { value: x[0], text: x[1] })); }); s.value = o.select.value || '';
+    }
+    var ok = $('#pd-ok'); ok.textContent = o.ok || 'Aceptar'; ok.className = 'btn' + (o.peligro ? ' peligro' : ''); ok.disabled = false;
+    pdCb = cb;
+    if (pd.showModal) pd.showModal(); else pd.setAttribute('open', '');
+    (o.input ? $('#pd-in') : o.select ? $('#pd-sel') : ok).focus();
+  }
+  function cerrarPd() { if (pd.close) pd.close(); else pd.removeAttribute('open'); }
+  $('#pd-cancel').addEventListener('click', cerrarPd);
+  $('#pd-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var v = !$('#pd-in-l').hidden ? $('#pd-in').value.trim() : !$('#pd-sel-l').hidden ? $('#pd-sel').value : true;
+    var ok = $('#pd-ok'); ok.disabled = true;
+    pdCb(v, cerrarPd, function (m) { ok.disabled = false; msg($('#pd-msg'), 'err', esc(m)); });
+  });
+
+  /* ---------- utilidades de formulario ---------- */
+  function options(sel, values, first) {
+    sel.replaceChildren();
+    if (first) sel.appendChild(el('option', { value: first[0], text: first[1] }));
+    values.forEach(function (v) { sel.appendChild(el('option', { value: v, text: v })); });
+  }
+  /** Áreas con al menos un centro activo (más la indicada, aunque esté archivada). */
+  function areasSelect(sel, centros, incluir) {
+    var areas = [];
+    centros.forEach(function (c) { if ((!c.archivado || c.area === incluir) && areas.indexOf(c.area) < 0) areas.push(c.area); });
+    options(sel, areas, ['', 'Elige un área…']);
+  }
+  /** Centros activos del área (más el indicado, aunque esté archivado). */
+  function centrosSelect(sel, centros, area, incluir) {
+    var prev = sel.value;
+    sel.replaceChildren();
+    sel.appendChild(el('option', { value: '', text: area ? 'Elige un centro de costo…' : 'Primero elige el área' }));
+    centros.filter(function (c) { return c.area === area && (!c.archivado || c.centro === incluir || c.centro === prev); }).forEach(function (c) {
+      sel.appendChild(el('option', { value: c.centro, text: c.centro + (c.archivado ? ' (archivado)' : '') }));
+    });
+    sel.disabled = !area;
+    sel.value = centros.some(function (c) { return c.area === area && c.centro === prev; }) ? prev : '';
+    var hint = sel.parentNode.querySelector('.hint'); if (hint) hint.hidden = !!area;
+  }
+  function finSelect(sel, X, centro, actual) {
+    var c = centroInfo(X.centros, centro);
+    var lista = X.financiamientos.slice(); if (actual && lista.indexOf(actual) < 0) lista.push(actual);
+    options(sel, lista, ['', 'Según catálogo' + (c && c.financiamiento ? ' (' + c.financiamiento + ')' : '')]);
+    sel.value = actual || '';
+  }
+  /** Proyectos activos del catálogo (más el indicado, aunque esté archivado o sea un dato antiguo). */
+  function proySelect(sel, X, actual) {
+    actual = actual || '';
+    var arch = (X.proyArchivados || []).indexOf(actual) >= 0;
+    sel.replaceChildren(el('option', { value: '', text: '— Sin proyecto —' }));
+    (X.proyectos || []).forEach(function (p) { sel.appendChild(el('option', { value: p, text: p })); });
+    if (actual && (X.proyectos || []).indexOf(actual) < 0) sel.appendChild(el('option', { value: actual, text: actual + (arch ? ' (archivado)' : ' (no está en el catálogo)') }));
+    sel.value = actual;
+  }
+  /** Pone un valor en un campo; si es una lista y el valor no está entre sus opciones (dato histórico), lo agrega. */
+  function ponerValor(x, v) {
+    v = v == null ? '' : String(v);
+    if (x.tagName === 'SELECT' && v && !Array.prototype.some.call(x.options, function (o) { return o.value === v; })) x.appendChild(el('option', { value: v, text: v }));
+    x.value = v;
+  }
+  function datalist(id, values) {
+    var dl = document.getElementById(id); dl.replaceChildren();
+    values.forEach(function (v) { dl.appendChild(el('option', { value: v })); });
+  }
+  function rutValido(rut) {
+    var s = normRut(rut); if (s.length < 2) return false;
+    var cuerpo = s.slice(0, -1), dv = s.slice(-1), suma = 0, m = 2;
+    for (var i = cuerpo.length - 1; i >= 0; i--) { suma += +cuerpo[i] * m; m = m === 7 ? 2 : m + 1; }
+    var r = 11 - (suma % 11); return dv === (r === 11 ? '0' : r === 10 ? 'K' : String(r));
+  }
+  function formatoRut(v) { var s = normRut(v); if (s.length < 2) return v; return s.slice(0, -1).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + '-' + s.slice(-1); }
+  function rutCheck(input, hint) {
+    input.addEventListener('blur', function () {
+      if (!input.value.trim()) { if (hint.classList.contains('mal')) { hint.textContent = ''; hint.className = 'hint'; } return; }
+      input.value = formatoRut(input.value);
+      if (!rutValido(input.value)) { hint.textContent = 'Dígito verificador no válido'; hint.className = 'hint mal'; }
+      else if (hint.classList.contains('mal')) { hint.textContent = ''; hint.className = 'hint'; }
+    });
+  }
+  function centroInfo(lista, c) { for (var i = 0; i < lista.length; i++) if (lista[i].centro === c) return lista[i]; return null; }
+  function faltantes(form) {
+    var falta = [];
+    form.querySelectorAll('[required]').forEach(function (x) { if (!x.disabled && !x.value.trim()) falta.push(x.closest('label').firstChild.textContent.replace('*', '').trim()); });
+    return falta;
+  }
+  function tasaDe(H, tipoDoc, fechaEmision, mesRef) {
+    if (SIN_RET.indexOf(tipoDoc) >= 0) return { t: 0 };
+    var y = (fechaEmision || '').slice(0, 4), est = false;
+    if (!y && mesRef) { y = mesRef.slice(0, 4); est = true; }
+    if (!y) return null;
+    return H.tasas[y] != null ? { t: H.tasas[y], est: est } : { falta: y };
+  }
+  /**
+   * Mantiene juntos un RUT y un nombre: al cambiar uno, se busca el otro en "conocidos".
+   * Si el valor es nuevo y el otro campo correspondía a alguien conocido, se vacía (para no mezclar personas).
+   */
+  function parRutNombre(rutIn, nomIn, conocidos, hintNom, textos, alElegir) {
+    function porRut(v) { var k = normRut(v); return k.length > 1 ? conocidos().filter(function (p) { return normRut(p.rut) === k; }).pop() : null; }
+    function porNom(v) { var k = normTxt(v); return k ? conocidos().filter(function (p) { return normTxt(p.nombre) === k; }).pop() : null; }
+    function nota(t, nuevo) { hintNom.textContent = t; hintNom.className = 'hint' + (nuevo ? ' nuevo' : ''); }
+    rutIn.addEventListener('change', function () {
+      var p = porRut(rutIn.value);
+      if (p) { nomIn.value = p.nombre; nota(textos.conocido); if (alElegir) alElegir(p); return; }
+      if (!rutIn.value.trim()) return;
+      if (porNom(nomIn.value)) nomIn.value = '';
+      nota(textos.nuevoRut, true);
+    });
+    nomIn.addEventListener('change', function () {
+      var p = porNom(nomIn.value);
+      if (p) { if (p.rut) rutIn.value = p.rut; nota(textos.conocido); if (alElegir) alElegir(p); return; }
+      if (!nomIn.value.trim()) { nota(textos.inicial); return; }
+      if (porRut(rutIn.value)) rutIn.value = '';
+      nota(textos.nuevoNom, true);
+    });
+    return { reset: function () { nota(textos.inicial); } };
+  }
+
+  /* ================= EGRESO ================= */
+  var egreso = null;
+  function initEgresos(E) {
+    var f = $('#eg-form'), em = $('#eg-msg'), editRef = null, editOrig = null;
+    options(f.tipo_documento, E.tiposDocumento, ['', 'Elige…']);
+    options(f.estado_pago, E.estadosPago, ['', 'Elige…']);
+    options(f.divisa, E.divisas);
+    f.divisa.value = E.divisas.indexOf('CLP') >= 0 ? 'CLP' : E.divisas[0];
+    function ponerCentro(c) {
+      var ci = c && centroInfo(E.centros, c);
+      areasSelect(f.area_sel, E.centros, ci && ci.area);
+      f.area_sel.value = ci ? ci.area : '';
+      f.centro_costo.value = '';
+      centrosSelect(f.centro_costo, E.centros, f.area_sel.value, c);
+      f.centro_costo.value = ci ? c : '';
+    }
+    ponerCentro('');
+    f.area_sel.addEventListener('change', function () { centrosSelect(f.centro_costo, E.centros, f.area_sel.value); fin(); });
+    function listas() {
+      datalist('dl-eg-tg', E.tiposGasto); proySelect(f.proyecto, E);
+      datalist('dl-eg-prov', E.proveedores.map(function (p) { return p.nombre; }));
+      datalist('dl-eg-rut', E.proveedores.filter(function (p) { return p.rut; }).map(function (p) { return p.rut; }));
+    }
+    listas();
+    $('#eg-id').textContent = E.siguienteId;
+    rutCheck(f.rut_proveedor, $('#eg-rut-hint'));
+    var par = parRutNombre(f.rut_proveedor, f.proveedor, function () { return E.proveedores; }, $('#eg-prov-hint'), {
+      inicial: 'Elige uno de la lista o escribe uno nuevo.', conocido: 'Proveedor registrado.',
+      nuevoRut: 'RUT no registrado: escribe el nombre del proveedor nuevo.', nuevoNom: 'Proveedor nuevo: quedará registrado al guardar. Revisa el RUT.',
+    });
+    function fin(actual) { finSelect(f.financiamiento_manual, E, f.centro_costo.value, actual !== undefined ? actual : f.financiamiento_manual.value); }
+    function calc() {
+      var neto = num(f.monto_neto.value), ex = num(f.monto_exento.value);
+      var iva = f.tipo_documento.value === 'Factura afecta' ? Math.round(neto * 0.19) : 0;
+      var vacio = !f.monto_neto.value && !f.monto_exento.value;
+      $('#eg-iva').textContent = vacio ? '—' : fmt(iva);
+      $('#eg-total').textContent = vacio ? '—' : fmt(neto + ex + iva);
+      $('#eg-divisa-hint').hidden = f.divisa.value === 'CLP';
+    }
+    f.centro_costo.addEventListener('change', function () { fin(); });
+    ['input', 'change'].forEach(function (ev) { f.addEventListener(ev, calc); });
+    fin(''); calc();
+
+    function modoEdicion(ref) {
+      editRef = ref; if (!ref) editOrig = null;
+      $('#eg-editando').hidden = !ref; $('#eg-idnext').hidden = !!ref;
+      $('#eg-editando-t').textContent = ref ? 'Modificando ' + ref.id + ' (fila ' + ref.fila + '). Los cambios reemplazan los datos de la base.' : '';
+      $('#eg-ok').textContent = ref ? 'Guardar cambios' : 'Guardar egreso';
+      $('#eg-limpiar').hidden = !!ref;
+    }
+    function limpiar() {
+      f.reset();
+      setTimeout(function () { f.divisa.value = 'CLP'; ponerCentro(''); fin(''); calc(); $('#eg-rut-hint').textContent = ''; par.reset(); }, 0);
+    }
+    $('#eg-cancelar').addEventListener('click', function () { modoEdicion(null); limpiar(); limpiarMsg(em); showTab('movimientos'); });
+    $('#eg-ir-mov').addEventListener('click', function () { movimientos.mostrar('egreso'); });
+    f.addEventListener('reset', function () { if (!editRef) setTimeout(function () { f.divisa.value = 'CLP'; ponerCentro(''); fin(''); calc(); par.reset(); $('#eg-rut-hint').textContent = ''; }, 0); });
+
+    function enviar(d, confirmado) {
+      var btn = $('#eg-ok'); btn.disabled = true; msg(em, 'ok', 'Guardando…');
+      var args = editRef ? ['egreso', editRef, d, confirmado, editOrig] : [d, confirmado];
+      llamar(editRef ? 'guardarMovimiento' : 'guardarEgreso', args, function (res) {
+        btn.disabled = false;
+        if (res.avisos) {
+          msg(em, 'warn', avisosHtml(res.avisos));
+          em.querySelector('[data-go]').addEventListener('click', function () { enviar(d, true); });
+          em.querySelector('[data-no]').addEventListener('click', function () { limpiarMsg(em); });
+          return;
+        }
+        if (!res.ok) return msg(em, 'err', esc(res.error || 'No se pudo guardar.'));
+        if (!E.proveedores.some(function (p) { return p.nombre === d.proveedor && normRut(p.rut) === normRut(d.rut_proveedor); })) { E.proveedores.push({ rut: d.rut_proveedor, nombre: d.proveedor }); listas(); }
+        if (editRef) {
+          var id = editRef.id; modoEdicion(null); limpiar(); limpiarMsg(em);
+          movimientos.mostrar('egreso', 'Se guardaron los cambios de ' + id + '.' + (res.mensaje ? ' ' + res.mensaje : ''));
+          return;
+        }
+        msg(em, 'ok', 'Guardado <b>' + esc(res.id) + '</b> en la fila ' + res.fila + '.');
+        var keep = { fecha_emision: f.fecha_emision.value, estado_pago: f.estado_pago.value, tipo_documento: f.tipo_documento.value };
+        limpiar();
+        setTimeout(function () { Object.keys(keep).forEach(function (k) { f[k].value = keep[k]; }); calc(); }, 0);
+        $('#eg-id').textContent = res.siguienteId;
+      }, function (m) { btn.disabled = false; msg(em, 'err', 'Error: ' + esc(m)); });
+    }
+    f.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var falta = faltantes(f);
+      if (!f.monto_neto.value && !f.monto_exento.value) falta.push('Monto neto o exento');
+      if (falta.length) return msg(em, 'err', 'Faltan datos: ' + esc(falta.join(', ')));
+      var d = {}; Array.prototype.forEach.call(f.elements, function (x) { if (x.name) d[x.name] = (x.value || '').trim(); });
+      enviar(d, false);
+    });
+    return {
+      editar: function (res) {
+        modoEdicion(res.ref); editOrig = res.datos; limpiarMsg(em);
+        var d = res.datos;
+        Array.prototype.forEach.call(f.elements, function (x) { if (x.name && d[x.name] !== undefined && x.name !== 'centro_costo' && x.name !== 'financiamiento_manual') ponerValor(x, d[x.name]); });
+        ponerCentro(d.centro_costo); fin(d.financiamiento_manual || ''); proySelect(f.proyecto, E, d.proyecto || ''); calc(); par.reset();
+        showTab('egresos'); window.scrollTo(0, 0);
+      },
+      refrescarCatalogo: function () { var c = f.centro_costo.value; ponerCentro(c); fin(); proySelect(f.proyecto, E, f.proyecto.value); },
+    };
+  }
+
+  /* ================= DIÁLOGO DE HONORARIO ================= */
+  var hd = null;
+  function initDialogoHonorario(H) {
+    var dlg = $('#hd'), f = $('#hd-form'), hm = $('#hd-msg'), modo = null, ctx = null, extraConocidos = function () { return []; };
+    options(f.tipo_documento, H.tiposDocumento, ['', 'Elige…']);
+    options(f.estado_solicitud, H.estadosSolicitud, ['', '—']);
+    options(f.estado_pago, H.estadosPago, ['', 'Elige…']);
+    datalist('dl-hd-cat', H.categorias); proySelect(f.proyecto, H);
+    rutCheck(f.rut, $('#hd-rut-hint'));
+    function conocidos() { return H.personas.concat(extraConocidos()); }
+    function datalistsPersonas() {
+      var noms = {}, ruts = {};
+      conocidos().forEach(function (p) { if (p.nombre) noms[p.nombre] = 1; if (p.rut) ruts[p.rut] = 1; });
+      datalist('dl-hd-nom', Object.keys(noms).sort()); datalist('dl-hd-rut', Object.keys(ruts).sort());
+    }
+    var par = parRutNombre(f.rut, f.nombre, conocidos, $('#hd-nom-hint'), {
+      inicial: '', conocido: '', nuevoRut: 'RUT no registrado: escribe el nombre de la persona.', nuevoNom: 'Persona nueva. Revisa el RUT.',
+    }, function (p) {
+      if (!f.categoria.value && p.categoria) f.categoria.value = p.categoria;
+      var cc = p.centro_costo || p.centro;
+      if (!f.centro_costo.value && cc && centroInfo(H.centros, cc)) ponerCentro(cc);
+      if (!f.tipo_documento.value && p.tipo_documento) f.tipo_documento.value = p.tipo_documento;
+      if (modo !== 'mov') ['banco', 'tipo_cuenta', 'numero_cuenta', 'correo', 'detalle'].forEach(function (k) { if (!f[k].value && p[k]) f[k].value = p[k]; });
+      if (!f.monto_bruto.value && p.monto_bruto !== undefined && p.monto_bruto !== '') f.monto_bruto.value = p.monto_bruto;
+      calc();
+    });
+    function ponerCentro(c) {
+      var ci = c && centroInfo(H.centros, c);
+      areasSelect(f.area_sel, H.centros, ci && ci.area);
+      f.area_sel.value = ci ? ci.area : '';
+      f.centro_costo.value = '';
+      centrosSelect(f.centro_costo, H.centros, f.area_sel.value, c);
+      f.centro_costo.value = ci ? c : '';
+    }
+    function fin(actual) { finSelect(f.financiamiento, H, f.centro_costo.value, actual !== undefined ? actual : f.financiamiento.value); }
+    f.area_sel.addEventListener('change', function () { centrosSelect(f.centro_costo, H.centros, f.area_sel.value); fin(); });
+    f.centro_costo.addEventListener('change', function () { fin(); });
+    function calc() {
+      var t = tasaDe(H, f.tipo_documento.value, f.fecha_emision.value, '');
+      $('#hd-fe-req').hidden = SIN_RET.indexOf(f.tipo_documento.value) >= 0;
+      var b = num(f.monto_bruto.value), vacio = !f.monto_bruto.value;
+      $('#hd-tasa').textContent = !t ? 'Falta fecha de emisión' : t.falta ? 'Sin tasa para ' + t.falta + ' (agrégala en PARAM_RETENCION)' : (t.t * 100).toLocaleString('es-CL', { maximumFractionDigits: 2 }) + '%';
+      var ok = t && !t.falta && !vacio;
+      $('#hd-ret').textContent = ok ? fmt(Math.round(b * t.t)) : '—';
+      $('#hd-liq').textContent = ok ? fmt(b - Math.round(b * t.t)) : '—';
+    }
+    ['input', 'change'].forEach(function (ev) { f.addEventListener(ev, calc); });
+    var CAMPOS = ['seccion', 'nombre', 'rut', 'categoria', 'centro_costo', 'financiamiento', 'proyecto', 'tipo_documento', 'folio', 'fecha_emision', 'fecha_pago', 'periodo', 'monto_bruto', 'estado_solicitud', 'estado_pago', 'banco', 'tipo_cuenta', 'numero_cuenta', 'correo', 'detalle', 'observaciones', 'id_movimiento_erp', 'tiene_pendientes'];
+    /**
+     * o = { modo: 'nueva'|'linea'|'mov', titulo, sub, datos, secciones, conocidos, guardar(d, confirmado, listo, falla) }
+     * En modo 'mov' (movimiento de la base) no hay sección ni datos bancarios.
+     */
+    function abrir(o) {
+      modo = o.modo; ctx = o; extraConocidos = o.conocidos || function () { return []; };
+      datalistsPersonas();
+      $('#hd-t').textContent = o.titulo; $('#hd-sub').textContent = o.sub || ''; $('#hd-sub').hidden = !o.sub;
+      limpiarMsg(hm); $('#hd-rut-hint').textContent = ''; $('#hd-rut-hint').className = 'hint'; par.reset();
+      $('#hd-sec-l').hidden = modo === 'mov'; $('#hd-fs-banco').hidden = modo === 'mov';
+      f.reset();
+      options(f.tipo_documento, H.tiposDocumento, ['', 'Elige…']); options(f.estado_solicitud, H.estadosSolicitud, ['', '—']); options(f.estado_pago, H.estadosPago, ['', 'Elige…']);
+      var d = o.datos || {};
+      proySelect(f.proyecto, H, d.proyecto || '');
+      if (modo !== 'mov') {
+        var secs = (o.secciones || []).slice(); if (d.seccion && secs.indexOf(d.seccion) < 0) secs.push(d.seccion);
+        options(f.seccion, secs, secs.length ? null : ['Sin sección', 'Sin sección']);
+      }
+      CAMPOS.forEach(function (k) { if (k !== 'centro_costo' && k !== 'financiamiento' && f[k] && d[k] !== undefined) ponerValor(f[k], d[k]); });
+      if (!f.tiene_pendientes.value) f.tiene_pendientes.value = 'No';
+      ponerCentro(d.centro_costo || ''); fin(modo === 'mov' ? (d.financiamiento_manual || '') : (d.financiamiento || ''));
+      var bancos = {}, tc = {};
+      extraConocidos().forEach(function (p) { if (p.banco) bancos[p.banco] = 1; if (p.tipo_cuenta) tc[p.tipo_cuenta] = 1; });
+      datalist('dl-hd-banco', Object.keys(bancos).sort()); datalist('dl-hd-tcta', Object.keys(tc).sort());
+      calc();
+      if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+      (o.modo === 'nueva' ? f.nombre : f.folio).focus();
+    }
+    function cerrar() { if (dlg.close) dlg.close(); else dlg.removeAttribute('open'); }
+    $('#hd-cancel').addEventListener('click', cerrar);
+    function enviar(d, confirmado) {
+      var btn = $('#hd-ok'); btn.disabled = true;
+      ctx.guardar(d, confirmado, function (r) {
+        btn.disabled = false;
+        if (r && r.avisos) {
+          msg(hm, 'warn', avisosHtml(r.avisos));
+          hm.querySelector('[data-go]').addEventListener('click', function () { enviar(d, true); });
+          hm.querySelector('[data-no]').addEventListener('click', function () { limpiarMsg(hm); });
+          return;
+        }
+        if (r && r.error) return msg(hm, 'err', esc(r.error));
+        cerrar();
+      }, function (m) { btn.disabled = false; msg(hm, 'err', esc(m)); });
+    }
+    f.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var d = {}; CAMPOS.forEach(function (k) { if (f[k]) d[k] = (f[k].value || '').trim(); });
+      var falta = [];
+      if (!d.nombre) falta.push('nombre');
+      if (modo === 'mov') {
+        if (!d.centro_costo) falta.push('centro de costo');
+        if (!d.tipo_documento) falta.push('tipo de documento');
+        if (!d.monto_bruto) falta.push('monto bruto');
+        if (!d.periodo) falta.push('período');
+        if (!d.estado_pago) falta.push('estado de pago');
+        if (d.tipo_documento && SIN_RET.indexOf(d.tipo_documento) < 0 && !d.fecha_emision) falta.push('fecha de emisión');
+        d.financiamiento_manual = d.financiamiento; delete d.financiamiento; delete d.seccion;
+        ['banco', 'tipo_cuenta', 'numero_cuenta', 'correo', 'detalle'].forEach(function (k) { delete d[k]; });
+      }
+      if (falta.length) return msg(hm, 'err', 'Faltan datos: ' + esc(falta.join(', ')) + '.');
+      enviar(d, false);
+    });
+    return { abrir: abrir, refrescarCatalogo: function () {} };
+  }
+
+  /* ================= HONORARIOS MENSUAL ================= */
+  var mensual = null;
+  function initMensual(H) {
+    var N = { mes: '', meses: [], lineas: [], secciones: [], origen: '', actual: D.hoy, huerfanas: [], pagosSinVincular: 0 };
+    var filtro = 'activas', sel = {}, avisos = {}, cola = {}, enVuelo = 0, cargado = false;
+    var tbody = $('#hm-tabla tbody'), msgEl = $('#hm-msg'), COLS = 14;
+
+    function porId(id) { for (var i = 0; i < N.lineas.length; i++) if (N.lineas[i].id_linea === id) return N.lineas[i]; return null; }
+    function liquido(l) {
+      if (l.monto_bruto === '' || l.monto_bruto == null) return '—';
+      var t = tasaDe(H, l.tipo_documento, l.fecha_emision, l.mes); if (!t || t.falta) return '—';
+      var b = num(l.monto_bruto); return (t.est ? '≈ ' : '') + fmt(b - Math.round(b * t.t));
+    }
+    function faltan(l) {
+      var f = [];
+      if (!l.nombre) f.push('nombre');
+      if (!l.centro_costo) f.push('centro de costo');
+      else if (!centroInfo(H.centros, l.centro_costo)) f.push('centro fuera del catálogo');
+      if (!l.tipo_documento) f.push('tipo de documento');
+      if (l.monto_bruto === '' || l.monto_bruto == null || num(l.monto_bruto) <= 0) f.push('monto');
+      if (l.tipo_documento && SIN_RET.indexOf(l.tipo_documento) < 0 && !l.fecha_emision) f.push('fecha de emisión');
+      return f;
+    }
+    function lista(l) { return l.estado_linea === 'Pendiente' && !faltan(l).length; }
+    function buscando() { return $('#hm-buscar').value.trim() !== ''; }
+    function coincide(l) {
+      var q = $('#hm-buscar').value.trim(); if (!q) return true;
+      var hay = normTxt([l.nombre, l.rut, l.seccion, l.centro_costo, l.categoria, l.folio, l.banco, l.correo, l.id_pago, l.tipo_documento].join(' '));
+      if (hay.indexOf(normTxt(q)) >= 0) return true;
+      var qr = normRut(q); return /\d{3,}/.test(q) && qr.length >= 3 && normRut(l.rut).indexOf(qr) >= 0;
+    }
+    function visible(l) {
+      if (filtro === 'activas' && l.estado_linea === 'Eliminada') return false;
+      if (filtro === 'pendientes' && l.estado_linea !== 'Pendiente') return false;
+      if (filtro === 'listas' && !lista(l)) return false;
+      if (filtro === 'confirmadas' && l.estado_linea !== 'Confirmada') return false;
+      if (filtro === 'eliminadas' && l.estado_linea !== 'Eliminada') return false;
+      return coincide(l);
+    }
+    function conocidos() { return N.lineas; }
+
+    /* ---------- carga ---------- */
+    function cargar(mes, despues) {
+      msg(msgEl, 'ok', 'Cargando…');
+      llamar('getNomina', [mes || ''], function (r) {
+        recibir(r); limpiarMsg(msgEl);
+        if (r.creado) msgDeshacerMes('Se creó <b>' + esc(mesLargo(r.mes)) + '</b> copiando ' + esc(mesLargo(r.creado)) + '. Folios, fechas y estados quedaron en blanco.', r.mes);
+        if (despues) despues();
+      }, function (m) { msg(msgEl, 'err', 'No se pudo leer Honorarios Mensual: ' + esc(m)); });
+    }
+    function recibir(r) {
+      N.mes = r.mes; N.meses = r.meses; N.lineas = r.lineas; N.secciones = r.secciones; N.origen = r.origen; N.actual = r.actual; N.huerfanas = r.huerfanas || [];
+      if (r.pagosSinVincular !== undefined) N.pagosSinVincular = r.pagosSinVincular;
+      avisoVinculo();
+      sel = {}; avisos = {}; cargado = true;
+      var s = $('#hm-mes'); s.replaceChildren();
+      var meses = r.meses.slice(); if (meses.indexOf(r.mes) < 0) meses.unshift(r.mes);
+      meses.forEach(function (m) { s.appendChild(el('option', { value: m, text: mesLargo(m) })); });
+      s.value = r.mes;
+      var sig = siguienteCreable(), b = $('#hm-crear');
+      if (sig) { b.hidden = false; b.textContent = 'Crear ' + mesLargo(sig) + ' (copia de ' + MESES[+r.meses[0].slice(5) - 1] + ')'; b.dataset.mes = sig; } else b.hidden = true;
+      render();
+    }
+    function siguienteCreable() { var u = N.meses[0], sig = u ? mesSiguiente(u) : ''; return u && sig <= mesSiguiente(N.actual) ? sig : ''; }
+    function msgDeshacerMes(html, mes) {
+      msg(msgEl, 'ok', html + ' <button type="button" class="btn link" id="hm-undo-mes">Deshacer</button>');
+      $('#hm-undo-mes').addEventListener('click', function () { eliminarMes(mes, true); });
+    }
+    $('#hm-mes').addEventListener('change', function (e) { cargar(e.target.value); });
+    function crearMes(mes) {
+      var b = $('#hm-crear'); b.disabled = true; msg(msgEl, 'ok', 'Creando ' + esc(mesLargo(mes)) + '…');
+      llamar('crearMes', [mes], function (r) {
+        b.disabled = false;
+        if (!r.ok) return msg(msgEl, 'err', esc(r.error));
+        recibir(r);
+        msgDeshacerMes('Se creó <b>' + esc(mesLargo(r.mes)) + '</b> copiando ' + esc(mesLargo(r.creado)) + ': ' + r.lineas.length + ' líneas pendientes.', r.mes);
+      }, function (m) { b.disabled = false; msg(msgEl, 'err', esc(m)); });
+    }
+    $('#hm-crear').addEventListener('click', function () { crearMes(this.dataset.mes); });
+    function eliminarMes(mes, sinPreguntar) {
+      var hacer = function (cerrar, error) {
+        llamar('eliminarMes', [mes], function (r) {
+          if (!r.ok) { if (error) return error(r.error); return msg(msgEl, 'err', esc(r.error)); }
+          if (cerrar) cerrar();
+          recibir(r); msg(msgEl, 'ok', 'Se eliminó ' + esc(mesLargo(mes)) + ' (' + r.n + ' líneas).');
+        }, function (m) { if (error) error(m); else msg(msgEl, 'err', esc(m)); });
+      };
+      if (sinPreguntar) return hacer();
+      pedir({ titulo: 'Eliminar ' + mesLargo(mes), texto: 'Se borran todas las líneas y secciones de ' + mesLargo(mes) + '. No se puede si tiene líneas confirmadas (primero hay que revertirlas). Si es el mes en curso, no se volverá a crear solo: podrás crearlo con «Crear».', ok: 'Eliminar mes', peligro: true },
+        function (v, cerrar, error) { hacer(cerrar, error); });
+    }
+    $('#hm-mes-menu').addEventListener('click', function () {
+      var sig = siguienteCreable(), conf = N.lineas.filter(function (l) { return l.estado_linea === 'Confirmada'; }).length;
+      abrirMenu(this, [
+        { label: sig ? 'Crear ' + mesLargo(sig) : 'Crear el mes siguiente', nota: sig ? 'Copia de ' + mesLargo(N.meses[0]) : 'Solo se puede preparar un mes por adelantado', disabled: !sig, fn: function () { crearMes(sig); } },
+        { label: 'Vincular con pagos ya cargados en la base', nota: N.pagosSinVincular ? N.pagosSinVincular + ' pagos de ' + mesLargo(N.mes) + ' en la base sin vincular' : 'No hay pagos del mes sin vincular', disabled: !N.pagosSinVincular, fn: function () { vincular(null); } },
+        '-',
+        { label: 'Eliminar ' + mesLargo(N.mes), nota: conf ? 'Tiene ' + conf + ' confirmadas: primero reviértelas' : 'Deshace la creación del mes', peligro: true, disabled: !N.lineas.length || conf > 0, fn: function () { eliminarMes(N.mes); } },
+      ]);
+    });
+    onTab.mensual = function () { if (!cargado) cargar(''); };
+
+    /* ---------- tabla ---------- */
+    function chips() {
+      var act = N.lineas.filter(function (l) { return l.estado_linea !== 'Eliminada'; });
+      var pend = act.filter(function (l) { return l.estado_linea === 'Pendiente'; });
+      var conf = act.filter(function (l) { return l.estado_linea === 'Confirmada'; });
+      var suma = function (ls) { return ls.reduce(function (a, l) { return a + num(l.monto_bruto); }, 0); };
+      var liq = act.reduce(function (a, l) { var t = tasaDe(H, l.tipo_documento, l.fecha_emision, l.mes), b = num(l.monto_bruto); return a + (t && !t.falta ? b - Math.round(b * t.t) : b); }, 0);
+      // todas las líneas activas del mes confirmadas: celebra
+      var todo = act.length > 0 && !pend.length;
+      $('#hm-fiesta').hidden = !todo;
+      if (todo) {
+        $('#hm-fiesta-t').textContent = '¡Todas las líneas de ' + mesLargo(N.mes) + ' están confirmadas!';
+        $('#hm-fiesta-s').textContent = conf.length + (conf.length === 1 ? ' línea' : ' líneas') + ' · ' + fmt(suma(conf)) + ' brutos registrados en la base.';
+      }
+      var c = $('#hm-chips'); c.replaceChildren();
+      [['Líneas del mes', act.length], ['Pendientes', pend.length], ['Listas para confirmar', pend.filter(lista).length],
+        ['Confirmadas', conf.length], ['Monto bruto', fmt(suma(act))], ['Líquido estimado', fmt(liq)], ['Bruto confirmado', fmt(suma(conf))]]
+        .forEach(function (k) { c.appendChild(el('div', { cls: 'chip' }, [el('div', { cls: 'l', text: k[0] }), el('div', { cls: 'v', text: String(k[1]) })])); });
+    }
+    function actualizarBoton() {
+      var n = Object.keys(sel).filter(function (id) { return sel[id]; }).length;
+      var b = $('#hm-confirmar'); b.disabled = !n; b.textContent = n ? 'Confirmar seleccionadas (' + n + ')' : 'Confirmar seleccionadas';
+    }
+    function ordenSecciones() {
+      var secs = N.secciones.slice();
+      N.lineas.forEach(function (l) { var s = l.seccion || 'Sin sección'; if (secs.indexOf(s) < 0) secs.push(s); });
+      return secs;
+    }
+    function render() {
+      tbody.replaceChildren();
+      chips();
+      if (!N.lineas.length && !N.secciones.length) {
+        tbody.appendChild(el('tr', null, [el('td', { colspan: COLS, cls: 'empty', text: N.meses.length ? 'Este mes no tiene líneas. Agrégalas con «Agregar línea».' : 'Honorarios Mensual está vacío. Importa la hoja NOMINA en la planilla de honorarios (ver instrucciones) o agrega líneas con «Agregar línea».' })]));
+        $('#hm-cuenta').textContent = ''; actualizarBoton(); return;
+      }
+      var vis = N.lineas.filter(visible), total = 0;
+      var mostrarVacias = !buscando() && (filtro === 'activas' || filtro === 'pendientes');
+      ordenSecciones().forEach(function (s) {
+        var ls = vis.filter(function (l) { return (l.seccion || 'Sin sección') === s; });
+        if (!ls.length && !(mostrarVacias && N.secciones.indexOf(s) >= 0)) return;
+        total += ls.length;
+        var listas = ls.filter(lista);
+        var cb = el('input', { type: 'checkbox', 'aria-label': 'Seleccionar las listas de ' + s, disabled: !listas.length,
+          onchange: function () { var v = this.checked; listas.forEach(function (l) { sel[l.id_linea] = v; }); render(); } });
+        cb.checked = listas.length > 0 && listas.every(function (l) { return sel[l.id_linea]; });
+        var todas = N.lineas.filter(function (l) { return (l.seccion || 'Sin sección') === s && l.estado_linea !== 'Eliminada'; });
+        var tot = todas.reduce(function (a, l) { return a + num(l.monto_bruto); }, 0);
+        tbody.appendChild(el('tr', { cls: 'sec' }, [el('td', null, [cb]),
+          el('td', { colspan: COLS - 2 }, [s, el('span', { cls: 'sub', text: todas.length + (todas.length === 1 ? ' línea · ' : ' líneas · ') + fmt(tot) })]),
+          el('td', { cls: 'acc' }, [botonMenu('⋯', 'Opciones de la sección ' + s, function () { return menuSeccion(s); })])]));
+        if (!ls.length) tbody.appendChild(el('tr', { cls: 'vacia' }, [el('td'), el('td', { colspan: COLS - 1, text: 'Sección sin líneas.' })]));
+        ls.forEach(function (l) { tbody.appendChild(fila(l)); if (avisos[l.id_linea]) tbody.appendChild(filaAviso(l)); });
+      });
+      if (!total && !tbody.children.length) tbody.appendChild(el('tr', null, [el('td', { colspan: COLS, cls: 'empty', text: 'No hay líneas con estos filtros.' })]));
+      $('#hm-cuenta').textContent = buscando() || filtro !== 'activas' ? total + (total === 1 ? ' línea' : ' líneas') : '';
+      actualizarBoton();
+      $('#hm-sel-todo').checked = false;
+    }
+    function badge(l) {
+      if (l.estado_linea === 'Confirmada') {
+        if (N.huerfanas.indexOf(l.id_linea) >= 0) return el('span', { cls: 'badge warn', title: 'El movimiento ya no está en la base (¿se borró a mano?). Puedes revertir la línea.', text: 'sin movimiento' });
+        return el('span', { cls: 'badge ok', title: 'Confirmada por ' + l.confirmado_por + ' el ' + l.confirmado_en + ' · fila ' + l.fila_bd, text: l.id_pago || 'Confirmada' });
+      }
+      if (l.estado_linea === 'Eliminada') return el('span', { cls: 'badge bad', text: 'Eliminada' });
+      return lista(l) ? el('span', { cls: 'badge lista', text: 'Lista' }) : el('span');
+    }
+    function inline(l, campo, tipo, cls, lst) {
+      var v = l[campo] == null ? '' : String(l[campo]), inp, nombre = campo.replace(/_/g, ' ') + ' de ' + l.nombre;
+      if (tipo === 'select') { inp = el('select', { cls: cls, 'aria-label': nombre }); options(inp, H.estadosPago, ['', '—']); inp.value = v; }
+      else inp = el('input', { type: tipo, value: v, cls: cls || null, list: lst || null, inputmode: tipo === 'number' ? 'numeric' : null, step: tipo === 'number' ? '1' : null, 'aria-label': nombre });
+      inp.addEventListener('change', function () { var c = {}; c[campo] = inp.value.trim(); guardar(l.id_linea, c); });
+      return inp;
+    }
+    function texto(v) { return v == null ? '' : String(v); }
+    function fila(l) {
+      var pend = l.estado_linea === 'Pendiente';
+      var cb = el('input', { type: 'checkbox', 'aria-label': 'Seleccionar ' + l.nombre, disabled: !lista(l), onchange: function () { sel[l.id_linea] = this.checked; actualizarBoton(); } });
+      cb.checked = !!sel[l.id_linea] && lista(l);
+      var f = faltan(l);
+      var nom = el('td', { cls: 'nom' }, [el('b', { text: l.nombre || '(sin nombre)' }), el('span', { cls: 'est' }, [badge(l)]),
+        el('div', { cls: 'sub2', text: [l.rut || 'sin RUT', l.categoria].filter(Boolean).join(' · ') }),
+        pend && f.length ? el('span', { cls: 'falta', text: 'Falta: ' + f.join(', ') }) : null]);
+      return el('tr', { 'data-id': l.id_linea, cls: l.estado_linea === 'Confirmada' ? 'conf' : l.estado_linea === 'Eliminada' ? 'elim' : null }, [
+        el('td', null, [cb]), nom,
+        el('td', { cls: 'cc', text: l.centro_costo || '—' }),
+        el('td', { text: l.tipo_documento || '—' }),
+        el('td', null, [pend ? inline(l, 'folio', 'text', 'folio') : texto(l.folio)]),
+        el('td', null, [pend ? inline(l, 'fecha_emision', 'date') : fechaCorta(l.fecha_emision)]),
+        el('td', null, [pend ? inline(l, 'fecha_pago', 'date') : fechaCorta(l.fecha_pago)]),
+        el('td', { cls: 'n' }, [pend ? inline(l, 'monto_bruto', 'number', 'monto') : (l.monto_bruto === '' ? '' : fmt(l.monto_bruto))]),
+        el('td', { cls: 'n liq', text: liquido(l) }),
+        el('td', null, [pend ? inline(l, 'estado_pago', 'select', 'estado') : texto(l.estado_pago)]),
+        el('td', null, [pend ? inline(l, 'banco', 'text', 'banco', 'dl-hd-banco') : texto(l.banco)]),
+        el('td', null, [pend ? inline(l, 'tipo_cuenta', 'text', 'tcta', 'dl-hd-tcta') : texto(l.tipo_cuenta)]),
+        el('td', null, [pend ? inline(l, 'numero_cuenta', 'text', 'ncta') : texto(l.numero_cuenta)]),
+        el('td', { cls: 'acc' }, [botonMenu('Acciones ▾', 'Acciones para ' + l.nombre, function () { return menuLinea(porId(l.id_linea)); })])]);
+    }
+    function menuLinea(l) {
+      if (l.estado_linea === 'Pendiente') {
+        var f = faltan(l);
+        return [
+          { label: 'Confirmar', nota: f.length ? 'Falta: ' + f.join(', ') : 'Crea el movimiento en la base', disabled: !!f.length, fn: function () { confirmar([l.id_linea], false); } },
+          { label: 'Vincular con pago existente', nota: 'Si ya está cargado en la base: no crea un pago nuevo', fn: function () { vincular([l.id_linea]); } },
+          { label: 'Editar', fn: function () { editar(l); } },
+          '-',
+          { label: 'Eliminar', nota: 'Se puede restaurar', peligro: true, fn: function () { accion('eliminarLinea', l, 'Se eliminó la línea de ' + l.nombre + '.', true); } },
+        ];
+      }
+      if (l.estado_linea === 'Confirmada') return [
+        { label: 'Editar', nota: 'Actualiza también el movimiento ' + l.id_pago, fn: function () { editar(l); } },
+        '-',
+        { label: 'Desvincular', nota: 'El pago ' + l.id_pago + ' queda en la base; la línea vuelve a pendiente', fn: function () { desvincular(l); } },
+        { label: 'Revertir confirmación', nota: 'Borra el pago de la base y deja la línea pendiente', peligro: true, fn: function () { revertir(l); } },
+      ];
+      return [{ label: 'Restaurar', fn: function () { accion('restaurarLinea', l, 'Se restauró la línea de ' + l.nombre + '.'); } }];
+    }
+    function filaAviso(l) {
+      var a = avisos[l.id_linea], td = el('td', { colspan: COLS });
+      if (a.avisos) {
+        td.appendChild(el('b', { text: 'Revisa antes de confirmar a ' + l.nombre + ':' }));
+        td.appendChild(el('ul', null, a.avisos.map(function (t) { return el('li', { text: t }); })));
+        if (a.avisos.some(function (t) { return /^Ya existe/.test(t); })) td.appendChild(el('button', { type: 'button', cls: 'btn sm', text: 'Vincular con el pago existente', title: 'La línea queda confirmada con ese pago y toma sus datos; no se crea un pago nuevo', onclick: function () { vincular([l.id_linea]); } }));
+        td.appendChild(el('button', { type: 'button', cls: 'btn sm sec', text: 'Confirmar de todos modos', onclick: function () { confirmar([l.id_linea], true); } }));
+        td.appendChild(el('button', { type: 'button', cls: 'btn link', text: 'Descartar aviso', onclick: function () { delete avisos[l.id_linea]; render(); } }));
+      } else {
+        td.appendChild(el('span', { text: l.nombre + ': ' + a.error + ' ' }));
+        td.appendChild(el('button', { type: 'button', cls: 'btn link', text: 'Cerrar', onclick: function () { delete avisos[l.id_linea]; render(); } }));
+      }
+      return el('tr', { cls: 'aviso' + (a.avisos ? '' : ' err') }, [td]);
+    }
+    /** Refresca los datos calculados de una fila sin rehacer sus campos (para no perder el foco). */
+    function refrescarFila(l) {
+      var tr = tbody.querySelector('tr[data-id="' + l.id_linea + '"]'); if (!tr) return;
+      tr.querySelector('.liq').textContent = liquido(l);
+      tr.querySelector('.est').replaceChildren(badge(l));
+      var nom = tr.querySelector('.nom'), fa = nom.querySelector('.falta'), f = faltan(l);
+      if (fa) fa.remove();
+      if (f.length && l.estado_linea === 'Pendiente') nom.appendChild(el('span', { cls: 'falta', text: 'Falta: ' + f.join(', ') }));
+      var cb = tr.querySelector('td input[type=checkbox]'), ok = lista(l);
+      cb.disabled = !ok; if (!ok) { cb.checked = false; sel[l.id_linea] = false; }
+      chips(); actualizarBoton();
+    }
+    function reemplazar(l) {
+      for (var i = 0; i < N.lineas.length; i++) if (N.lineas[i].id_linea === l.id_linea) { N.lineas[i] = l; return; }
+      N.lineas.push(l);
+    }
+
+    /* ---------- guardado de campos (en cola por línea, para no pisar versiones) ---------- */
+    function guardar(id, cambios) {
+      var q = cola[id] || (cola[id] = { vuelo: false, pend: null });
+      q.pend = Object.assign(q.pend || {}, cambios);
+      var l = porId(id); Object.assign(l, cambios); refrescarFila(l);
+      enviarCola(id);
+    }
+    function enviarCola(id) {
+      var q = cola[id]; if (!q || q.vuelo || !q.pend) return;
+      var cambios = q.pend; q.pend = null; q.vuelo = true; enVuelo++;
+      var tr = tbody.querySelector('tr[data-id="' + id + '"]'); if (tr) tr.classList.add('saving');
+      var l = porId(id);
+      llamar('guardarLinea', [id, cambios, l.modificado_en, false], function (r) {
+        q.vuelo = false; enVuelo--;
+        var tr2 = tbody.querySelector('tr[data-id="' + id + '"]'); if (tr2) tr2.classList.remove('saving');
+        if (r.linea) { if (r.ok && q.pend) r.linea = Object.assign(r.linea, q.pend); reemplazar(r.linea); }
+        if (!r.ok) { q.pend = null; msg(msgEl, r.conflicto ? 'warn' : 'err', esc(r.error)); render(); return; }
+        if (q.pend) enviarCola(id); else refrescarFila(porId(id));
+      }, function (m) { q.vuelo = false; enVuelo--; msg(msgEl, 'err', 'No se guardó el cambio de ' + esc(l.nombre) + ': ' + esc(m)); });
+    }
+    function cuandoLibre(fn) { if (!enVuelo && !Object.keys(cola).some(function (k) { return cola[k].pend; })) fn(); else setTimeout(function () { cuandoLibre(fn); }, 200); }
+
+    function accion(fn, l, textoOk, deshacer) {
+      cuandoLibre(function () {
+        llamar(fn, [l.id_linea, porId(l.id_linea).modificado_en], function (r) {
+          if (r.linea) reemplazar(r.linea);
+          delete sel[l.id_linea]; render();
+          if (!r.ok) return msg(msgEl, r.conflicto ? 'warn' : 'err', esc(r.error));
+          msg(msgEl, 'ok', esc(textoOk) + (deshacer ? ' <button type="button" class="btn link" id="hm-undo">Deshacer</button>' : ''));
+          var u = $('#hm-undo'); if (u) u.addEventListener('click', function () { accion('restaurarLinea', r.linea, 'Se restauró la línea de ' + l.nombre + '.'); });
+        }, function (m) { msg(msgEl, 'err', esc(m)); });
+      });
+    }
+    function desvincular(l) {
+      pedir({ titulo: 'Desvincular', texto: 'La línea de ' + l.nombre + ' volverá a quedar pendiente con sus datos. El pago ' + l.id_pago + ' sigue en la base sin cambios (si después confirmas la línea, se avisará que ya existe).', ok: 'Desvincular' },
+        function (v, cerrar, error) {
+          cuandoLibre(function () {
+            llamar('desvincularLineas', [[l.id_linea]], function (r) {
+              var x = r.resultados[0]; if (!x.ok) return error(x.error);
+              cerrar(); cargar(N.mes, function () { msg(msgEl, 'ok', esc('Se desvinculó la línea de ' + l.nombre + '; ' + x.id_pago + ' sigue en la base.')); });
+            }, error);
+          });
+        });
+    }
+    function revertir(l) {
+      pedir({ titulo: 'Revertir la confirmación', texto: 'Se borrará ' + (l.id_pago || 'el movimiento') + ' (' + l.nombre + ', ' + fmt(num(l.monto_bruto)) + ') de la base y la línea volverá a quedar pendiente, con todos sus datos. Queda una copia en REGISTRO_WEB. Los id_pago siguientes del mismo período se renumeran.', ok: 'Revertir', peligro: true },
+        function (v, cerrar, error) {
+          cuandoLibre(function () {
+            llamar('revertirLineas', [[l.id_linea]], function (r) {
+              var x = r.resultados[0];
+              if (!x.ok) return error(x.error);
+              cerrar(); reemplazar(x.linea);
+              N.huerfanas = N.huerfanas.filter(function (id) { return id !== l.id_linea; });
+              cargar(N.mes, function () { msg(msgEl, 'ok', esc('Se revirtió la línea de ' + l.nombre + (x.sinMovimiento ? ' (el movimiento ya no estaba en la base).' : '; el movimiento se borró de la base.'))); });
+            }, error);
+          });
+        });
+    }
+
+    /* ---------- confirmar ---------- */
+    function confirmar(ids, forzar) {
+      cuandoLibre(function () {
+        var lote = ids.slice(), total = lote.length, hechos = 0, oks = 0, conAviso = 0, errores = 0;
+        $('#hm-confirmar').disabled = true;
+        function siguiente() {
+          if (!lote.length) {
+            render();
+            var partes = [];
+            if (oks) partes.push(oks + (oks === 1 ? ' línea confirmada y guardada' : ' líneas confirmadas y guardadas') + ' en la base');
+            if (conAviso) partes.push(conAviso + ' con avisos para revisar (marcadas en amarillo)');
+            if (errores) partes.push(errores + ' con errores');
+            return msg(msgEl, errores || conAviso ? 'warn' : 'ok', esc(partes.join(' · ') + '.'));
+          }
+          var parte = lote.splice(0, 15);
+          msg(msgEl, 'ok', 'Confirmando ' + Math.min(hechos + parte.length, total) + ' de ' + total + '…');
+          llamar('confirmarLineas', [parte, forzar], function (r) {
+            hechos += parte.length;
+            (r.resultados || []).forEach(function (x) {
+              if (x.linea) reemplazar(x.linea);
+              delete sel[x.id];
+              if (x.ok) { oks++; delete avisos[x.id]; }
+              else if (x.avisos) { conAviso++; avisos[x.id] = { avisos: x.avisos }; }
+              else { errores++; avisos[x.id] = { error: x.error }; }
+            });
+            siguiente();
+          }, function (m) { render(); msg(msgEl, 'err', 'Se detuvo la confirmación: ' + esc(m) + (oks ? ' (' + oks + ' ya quedaron confirmadas).' : '')); });
+        }
+        siguiente();
+      });
+    }
+    $('#hm-confirmar').addEventListener('click', function () {
+      confirmar(N.lineas.filter(function (l) { return sel[l.id_linea] && lista(l); }).map(function (l) { return l.id_linea; }), false);
+    });
+    $('#hm-sel-listas').addEventListener('click', function () { N.lineas.filter(function (l) { return visible(l) && lista(l); }).forEach(function (l) { sel[l.id_linea] = true; }); render(); });
+    $('#hm-sel-todo').addEventListener('change', function () {
+      var v = this.checked; N.lineas.filter(function (l) { return visible(l) && lista(l); }).forEach(function (l) { sel[l.id_linea] = v; }); render(); $('#hm-sel-todo').checked = v;
+    });
+    $('#hm-buscar').addEventListener('input', render);
+    document.querySelectorAll('#hm-estado button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        filtro = b.dataset.e;
+        document.querySelectorAll('#hm-estado button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+        render();
+      });
+    });
+
+    /* ---------- vincular con pagos ya cargados ---------- */
+    function avisoVinculo() {
+      var b = $('#hm-vinc'), pend = N.lineas.filter(function (l) { return l.estado_linea === 'Pendiente'; }).length;
+      b.hidden = !(N.pagosSinVincular && pend);
+      if (b.hidden) return;
+      b.innerHTML = 'La base ya tiene <b>' + N.pagosSinVincular + ' pagos de ' + esc(mesLargo(N.mes)) + '</b> que no están unidos a una línea de este mes. Si ya los cargaron en la planilla, vincúlalos en vez de confirmar (confirmar crearía pagos duplicados). <button type="button" class="btn link" id="hm-vinc-go">Revisar y vincular</button>';
+      $('#hm-vinc-go').addEventListener('click', function () { vincular(null); });
+    }
+    /** Varios pagos posibles para una línea: que la persona elija cuál. */
+    function elegirPago(amb) {
+      pedir({ titulo: 'Elegir el pago de ' + amb.nombre, texto: (amb.pagos.length > 1 ? 'Hay más de un pago de esta persona en la base sin vincular' : 'El pago de esta persona en la base no calza exactamente con la línea') + '. La línea es por ' + fmt(amb.montoLinea) + '. Elige el pago que corresponde; la línea tomará sus datos (incluido el monto de la base).',
+        select: { label: 'Pago', options: amb.pagos.map(function (p) { return [p.fila + '|' + p.id, p.id + ' · ' + mesLargo(p.periodo) + (p.folio ? ' · folio ' + p.folio : '') + ' · ' + fmt(p.monto)]; }), value: amb.pagos[0].fila + '|' + amb.pagos[0].id }, ok: 'Vincular' },
+      function (v, cerrar, error) {
+        var x = v.split('|');
+        llamar('vincularConPago', [amb.id_linea, +x[0], x[1]], function (r) {
+          if (!r.ok) return error(r.error);
+          cerrar(); delete avisos[amb.id_linea];
+          cargar(N.mes, function () { msg(msgEl, 'ok', esc('Se vinculó la línea de ' + amb.nombre + ' con ' + x[1] + '.')); });
+        }, error);
+      });
+    }
+    function lista5(xs, f) { return xs.slice(0, 6).map(function (x) { return '  · ' + f(x); }).join('\n') + (xs.length > 6 ? '\n  · y ' + (xs.length - 6) + ' más' : ''); }
+    function vincular(ids) {
+      cuandoLibre(function () {
+        msg(msgEl, 'ok', 'Buscando los pagos en la base…');
+        llamar('vincularMes', [N.mes, ids, false, false], function (r) {
+          if (!r.ok) return msg(msgEl, 'err', esc(r.error));
+          limpiarMsg(msgEl);
+          var R = r.resumen, partes = [];
+          if (ids && ids.length === 1 && !R.vincular.length && R.ambiguas.length) return elegirPago(R.ambiguas[0]);
+          if (!R.vincular.length && !R.pagosSinLinea.length) {
+            return msg(msgEl, 'warn', esc(ids && ids.length === 1 ? 'No se encontró en la base un pago sin vincular para esta línea (misma persona, en el mes o en su período). Si corresponde a un pago nuevo, confírmala.' : 'No hay líneas que vincular.'));
+          }
+          if (R.vincular.length) partes.push('Se vincularán ' + R.vincular.length + (R.vincular.length === 1 ? ' línea' : ' líneas') + ' con su pago y tomarán sus datos (boleta, fechas, monto, estados):\n' +
+            lista5(R.vincular, function (x) { return x.nombre + ' → ' + x.id_pago + (x.folio ? ' (folio ' + x.folio + ')' : '') + (x.monto !== x.montoLinea ? ' · monto ' + fmt(x.montoLinea) + ' → ' + fmt(x.monto) : ''); }));
+          if (R.ambiguas.length) partes.push(R.ambiguas.length + (R.ambiguas.length === 1 ? ' línea queda pendiente' : ' líneas quedan pendientes') + ' porque su pago no calza solo (varios posibles o monto distinto). Después usa «Vincular con pago existente» en cada una para elegir:\n' + lista5(R.ambiguas, function (x) { return x.nombre + ': ' + x.opciones.join(' / '); }));
+          if (R.sinPago.length && !ids) partes.push(R.sinPago.length + ' sin pago en la base quedan pendientes (se confirman normalmente cuando corresponda).');
+          if (R.pagosSinLinea.length) partes.push(R.pagosSinLinea.length + ' pagos de la base no tienen línea en el mes:\n' + lista5(R.pagosSinLinea, function (x) { return x.nombre + ' · ' + x.id_pago + ' · ' + fmt(x.monto); }));
+          pedir({ titulo: 'Vincular con pagos ya cargados', texto: partes.join('\n\n'),
+            select: R.pagosSinLinea.length ? { label: '¿Agregar al mes los pagos que no tienen línea?', options: [['si', 'Sí, agregarlos (sección «Agregadas desde la base»)'], ['no', 'No, solo vincular']], value: 'si' } : null,
+            ok: R.vincular.length ? 'Vincular' : 'Agregar' },
+          function (v, cerrar, error) {
+            llamar('vincularMes', [N.mes, ids, true, v === 'si'], function (x) {
+              if (!x.ok) return error(x.error);
+              cerrar(); (ids || []).forEach(function (id) { delete avisos[id]; });
+              recibir(x);
+              msg(msgEl, 'ok', esc(x.resumen.vincular.length + (x.resumen.vincular.length === 1 ? ' línea vinculada' : ' líneas vinculadas') + ' con pagos de la base' + (x.creadas ? ' y ' + x.creadas + ' agregadas desde la base' : '') + '. No se creó ningún pago nuevo.'));
+            }, error);
+          });
+        }, function (m) { msg(msgEl, 'err', esc(m)); });
+      });
+    }
+
+    /* ---------- secciones ---------- */
+    function trasSecciones(r, textoOk, cerrar, error) {
+      if (!r.ok) return error ? error(r.error) : msg(msgEl, 'err', esc(r.error));
+      if (cerrar) cerrar();
+      recibir(r); if (textoOk) msg(msgEl, 'ok', esc(textoOk));
+    }
+    function agregarSeccion() {
+      pedir({ titulo: 'Agregar sección', texto: 'Se agrega al final de ' + mesLargo(N.mes) + '. Después puedes subirla o bajarla. Las secciones pasan al mes siguiente al copiarlo.', input: { label: 'Nombre de la sección' }, ok: 'Agregar' },
+        function (v, cerrar, error) { if (!v) return error('Escribe el nombre.'); llamar('agregarSeccion', [N.mes, v], function (r) { trasSecciones(r, 'Se agregó la sección «' + v + '».', cerrar, error); }, error); });
+    }
+    $('#hm-add-sec').addEventListener('click', function () { if (!N.mes) N.mes = D.hoy; agregarSeccion(); });
+    function menuSeccion(s) {
+      var secs = N.secciones, i = secs.indexOf(s), declarada = i >= 0;
+      return [
+        { label: 'Agregar línea aquí', fn: function () { nueva(s); } },
+        { label: 'Renombrar', disabled: !declarada, fn: function () {
+          pedir({ titulo: 'Renombrar sección', texto: 'Cambia el nombre en ' + mesLargo(N.mes) + ' y en todas sus líneas. Si ya existe una sección con el nombre nuevo, se unen.', input: { label: 'Nuevo nombre', value: s }, ok: 'Renombrar' },
+            function (v, cerrar, error) { if (!v) return error('Escribe el nombre.'); llamar('renombrarSeccion', [N.mes, s, v], function (r) { trasSecciones(r, 'Sección renombrada a «' + v + '».', cerrar, error); }, error); });
+        } },
+        { label: 'Subir', disabled: !declarada || i === 0, fn: function () { llamar('moverSeccion', [N.mes, s, -1], function (r) { trasSecciones(r); }, function (m) { msg(msgEl, 'err', esc(m)); }); } },
+        { label: 'Bajar', disabled: !declarada || i === secs.length - 1, fn: function () { llamar('moverSeccion', [N.mes, s, 1], function (r) { trasSecciones(r); }, function (m) { msg(msgEl, 'err', esc(m)); }); } },
+        '-',
+        { label: 'Eliminar sección', peligro: true, disabled: !declarada, fn: function () {
+          var activas = N.lineas.filter(function (l) { return l.seccion === s && l.estado_linea !== 'Eliminada'; }).length;
+          var otras = secs.filter(function (x) { return x !== s; });
+          pedir({ titulo: 'Eliminar «' + s + '»', texto: activas ? 'Tiene ' + activas + (activas === 1 ? ' línea' : ' líneas') + '. Elige a qué sección moverlas.' : 'La sección no tiene líneas activas.',
+            select: activas ? { label: 'Mover las líneas a', options: otras.map(function (x) { return [x, x]; }), value: otras[0] } : null, ok: 'Eliminar sección', peligro: true },
+          function (v, cerrar, error) {
+            var destino = activas ? v : '';
+            llamar('eliminarSeccion', [N.mes, s, destino], function (r) { trasSecciones(r, 'Se eliminó la sección «' + s + '»' + (activas ? ' y sus líneas pasaron a «' + destino + '».' : '.'), cerrar, error); }, error);
+          });
+        } },
+      ];
+    }
+
+    /* ---------- editar / agregar ---------- */
+    function editar(l) {
+      var conf = l.estado_linea === 'Confirmada';
+      hd.abrir({ modo: 'linea', titulo: 'Editar línea de ' + (l.nombre || ''), sub: conf ? 'Línea confirmada: los cambios en boleta, montos, clasificación o estados también se guardan en el movimiento ' + l.id_pago + '.' : '',
+        datos: l, secciones: N.secciones, conocidos: conocidos,
+        guardar: function (d, confirmado, listo, falla) {
+          var cambios = {}; Object.keys(d).forEach(function (k) { if (String(l[k] == null ? '' : l[k]) !== d[k]) cambios[k] = d[k]; });
+          if (!Object.keys(cambios).length) return listo({ ok: true });
+          cuandoLibre(function () {
+            llamar('guardarLinea', [l.id_linea, cambios, porId(l.id_linea).modificado_en, confirmado], function (r) {
+              if (r.linea && r.ok) reemplazar(r.linea);
+              if (r.avisos) return listo(r);
+              if (!r.ok) { if (r.linea) { reemplazar(r.linea); render(); } return listo(r); }
+              listo(r); render();
+              msg(msgEl, 'ok', 'Se guardaron los cambios de ' + esc(r.linea.nombre) + '.' + (r.mensaje ? ' ' + esc(r.mensaje) : ''));
+            }, falla);
+          });
+        } });
+    }
+    function nueva(seccion) {
+      if (!N.mes) N.mes = D.hoy;
+      hd.abrir({ modo: 'nueva', titulo: 'Agregar línea a ' + mesLargo(N.mes),
+        datos: { seccion: seccion || N.secciones[N.secciones.length - 1] || 'Sin sección', periodo: N.mes, estado_pago: 'Pendiente', tiene_pendientes: 'No', tipo_documento: H.tiposDocumento.indexOf('BHE') >= 0 ? 'BHE' : '' },
+        secciones: N.secciones.length ? N.secciones : ['Sin sección'], conocidos: conocidos,
+        guardar: function (d, confirmado, listo, falla) {
+          llamar('agregarLinea', [N.mes, d], function (r) {
+            if (!r.ok) return listo(r);
+            listo(r); cargar(N.mes, function () { msg(msgEl, 'ok', 'Se agregó la línea de ' + esc(r.linea.nombre) + ' en «' + esc(r.linea.seccion) + '».'); });
+          }, falla);
+        } });
+    }
+    $('#hm-agregar').addEventListener('click', function () { nueva(''); });
+    return { refrescarCatalogo: function () { if (cargado) render(); }, recargar: function () { if (cargado) cargar(N.mes); } };
+  }
+
+  /* ================= MOVIMIENTOS ================= */
+  var movimientos = null;
+  function initMovimientos(E, H) {
+    var tipo = 'egreso', limite = 100, cargado = false, t0 = null, datos = { filas: [], total: 0, meses: [] };
+    var tbody = $('#mv-tabla tbody'), mm = $('#mv-msg');
+    function cargar(textoOk) {
+      var q = $('#mv-buscar').value.trim(), mes = $('#mv-mes').value;
+      tbody.replaceChildren(el('tr', null, [el('td', { colspan: 8, cls: 'empty', text: 'Cargando…' })]));
+      llamar('getMovimientos', [tipo, { q: q, mes: mes, limite: limite }], function (r) {
+        datos = r; cargado = true;
+        var s = $('#mv-mes'), prev = s.value; s.replaceChildren(el('option', { value: '', text: 'Todos' }));
+        r.meses.forEach(function (m) { s.appendChild(el('option', { value: m, text: mesLargo(m) })); });
+        s.value = r.meses.indexOf(prev) >= 0 ? prev : '';
+        render();
+        if (textoOk) msg(mm, 'ok', esc(textoOk));
+      }, function (m) { msg(mm, 'err', 'No se pudo leer: ' + esc(m)); });
+    }
+    function render() {
+      $('#mv-th-fecha').textContent = tipo === 'egreso' ? 'Emisión' : 'Período';
+      $('#mv-th-quien').textContent = tipo === 'egreso' ? 'Proveedor' : 'Persona';
+      tbody.replaceChildren();
+      if (!datos.filas.length) tbody.appendChild(el('tr', null, [el('td', { colspan: 8, cls: 'empty', text: 'No hay movimientos con estos filtros.' })]));
+      datos.filas.forEach(function (m) {
+        tbody.appendChild(el('tr', null, [
+          el('td', null, [el('b', { text: m.id || '(sin id)' }), m.ref ? el('div', null, [el('span', { cls: 'badge', title: 'Viene de Honorarios Mensual', text: 'Mensual' })]) : null]),
+          el('td', { text: tipo === 'egreso' ? fechaCorta(m.fecha) : mesLargo(m.fecha) }),
+          el('td', { style: 'white-space:normal;min-width:12rem' }, [m.texto, el('div', { cls: 'sub2', text: m.rut })]),
+          el('td', { style: 'white-space:normal;min-width:8rem', text: m.centro }),
+          el('td', { text: m.doc }),
+          el('td', { cls: 'n', text: fmt(m.monto) }),
+          el('td', { text: m.estado }),
+          el('td', { cls: 'acc' }, [botonMenu('Acciones ▾', 'Acciones para ' + m.id, function () { return menuMov(m); })]),
+        ]));
+      });
+      $('#mv-cuenta').textContent = datos.total ? 'Mostrando ' + datos.filas.length + ' de ' + datos.total + ' (los más recientes primero)' : '';
+      $('#mv-mas').hidden = datos.filas.length >= datos.total;
+    }
+    function menuMov(m) {
+      return [
+        { label: 'Modificar', fn: function () { editar(m); } },
+        '-',
+        { label: 'Eliminar de la base', nota: m.ref ? 'Su línea en Honorarios Mensual vuelve a pendiente' : 'Queda una copia en REGISTRO_WEB', peligro: true, fn: function () { eliminar(m); } },
+      ];
+    }
+    function editar(m) {
+      msg(mm, 'ok', 'Abriendo ' + esc(m.id) + '…');
+      llamar('getMovimiento', [tipo, { fila: m.fila, id: m.id }], function (r) {
+        limpiarMsg(mm);
+        if (tipo === 'egreso') return egreso.editar(r);
+        hd.abrir({ modo: 'mov', titulo: 'Modificar ' + r.ref.id, sub: (r.ref_nomina ? 'Viene de Honorarios Mensual: los cambios también se guardan en su línea. ' : '') + 'Fila ' + r.ref.fila + ' de la base.',
+          datos: r.datos, conocidos: function () { return []; },
+          guardar: function (d, confirmado, listo, falla) {
+            llamar('guardarMovimiento', ['honorario', r.ref, d, confirmado, r.datos], function (x) {
+              if (!x.ok) return listo(x);
+              listo(x); cargar('Se guardaron los cambios de ' + r.ref.id + (x.id !== r.ref.id ? ' (ahora ' + x.id + ')' : '') + '.' + (x.mensaje ? ' ' + x.mensaje : ''));
+              if (mensual) mensual.recargar();
+            }, falla);
+          } });
+      }, function (m2) { msg(mm, 'err', esc(m2)); });
+    }
+    function eliminar(m) {
+      pedir({ titulo: 'Eliminar ' + m.id, texto: 'Se borrará la fila de la base (' + m.texto + ', ' + fmt(m.monto) + '). Queda una copia completa en REGISTRO_WEB.' + (m.ref ? ' Su línea en Honorarios Mensual volverá a quedar pendiente.' : '') + (tipo === 'honorario' ? ' Los id_pago siguientes del mismo período se renumeran.' : ''), ok: 'Eliminar', peligro: true },
+        function (v, cerrar, error) {
+          llamar('eliminarMovimiento', [tipo, { fila: m.fila, id: m.id }], function (r) {
+            if (!r.ok) return error(r.error);
+            cerrar(); cargar('Se eliminó ' + m.id + '.' + (r.mensaje ? ' ' + r.mensaje : ''));
+            if (mensual && m.ref) mensual.recargar();
+          }, error);
+        });
+    }
+    document.querySelectorAll('#mv-tipo button').forEach(function (b) {
+      b.addEventListener('click', function () { cambiarTipo(b.dataset.t); limpiarMsg(mm); cargar(); });
+    });
+    function cambiarTipo(t) {
+      tipo = t; limite = 100; $('#mv-mes').value = '';
+      document.querySelectorAll('#mv-tipo button').forEach(function (x) { x.setAttribute('aria-pressed', String(x.dataset.t === t)); });
+    }
+    $('#mv-mes').addEventListener('change', function () { limite = 100; cargar(); });
+    $('#mv-buscar').addEventListener('input', function () { clearTimeout(t0); t0 = setTimeout(function () { limite = 100; cargar(); }, 350); });
+    $('#mv-mas').addEventListener('click', function () { limite += 100; cargar(); });
+    onTab.movimientos = function () { if (!cargado) cargar(); };
+    return { mostrar: function (t, textoOk) { if (t && t !== tipo) cambiarTipo(t); showTab('movimientos'); cargar(textoOk); } };
+  }
+
+  /* ================= CATÁLOGO ================= */
+  function initCatalogo(H, E, alCambiar) {
+    var NUEVA = '__nueva__', cm = $('#ct-msg');
+    function pintar() {
+      var verArch = $('#ct-ver-arch').checked, q = normTxt($('#ct-buscar').value);
+      var a = $('#ct-area'), prevA = a.value; areasSelect(a, H.centros); a.appendChild(el('option', { value: NUEVA, text: 'Nueva área…' })); a.value = prevA;
+      var fsel = $('#ct-fin'), prevF = fsel.value; options(fsel, H.financiamientos, ['', 'Elige…']); fsel.appendChild(el('option', { value: NUEVA, text: 'Nuevo financiamiento…' })); fsel.value = prevF;
+      $('#ct-area-nueva-l').hidden = a.value !== NUEVA; $('#ct-fin-nuevo-l').hidden = fsel.value !== NUEVA;
+      // áreas y centros
+      var tb = $('#ct-tabla tbody'); tb.replaceChildren();
+      var areas = []; H.centros.forEach(function (c) { if (areas.indexOf(c.area) < 0) areas.push(c.area); });
+      areas.forEach(function (ar) {
+        var cs = H.centros.filter(function (c) { return c.area === ar; });
+        var archivada = cs.every(function (c) { return c.archivado; });
+        var vis = cs.filter(function (c) { return (verArch || !c.archivado) && (!q || normTxt(ar + ' ' + c.centro + ' ' + c.financiamiento).indexOf(q) >= 0); });
+        if (!vis.length && !(verArch && archivada && (!q || normTxt(ar).indexOf(q) >= 0))) return;
+        tb.appendChild(el('tr', { cls: 'area' + (archivada ? ' arch' : '') }, [
+          el('td', { colspan: 2 }, [ar + ' ', archivada ? el('span', { cls: 'badge', text: 'Archivada' }) : el('span', { cls: 'sub2', text: cs.filter(function (c) { return !c.archivado; }).length + ' activos' })]),
+          el('td', { cls: 'n' }, [el('button', { type: 'button', cls: 'btn link', text: archivada ? 'Reactivar área' : 'Archivar área', onclick: function () { archivar('area', ar, !archivada); } })])]));
+        vis.forEach(function (c) {
+          tb.appendChild(el('tr', { cls: c.archivado ? 'arch' : null }, [
+            el('td', { style: 'white-space:normal' }, [c.centro + ' ', c.archivado ? el('span', { cls: 'badge', text: 'Archivado' }) : null]),
+            el('td', { style: 'white-space:normal', text: c.financiamiento }),
+            el('td', { cls: 'n' }, [el('button', { type: 'button', cls: 'btn link', text: c.archivado ? 'Reactivar' : 'Archivar', onclick: function () { archivar('centro', c.centro, !c.archivado); } })])]));
+        });
+      });
+      if (!tb.children.length) tb.appendChild(el('tr', null, [el('td', { colspan: 3, cls: 'empty', text: 'Sin resultados.' })]));
+      // financiamientos
+      var tf = $('#ct-fins tbody'); tf.replaceChildren();
+      H.financiamientos.map(function (x) { return [x, false]; }).concat(verArch ? (H.finArchivados || []).map(function (x) { return [x, true]; }) : [])
+        .filter(function (x) { return !q || normTxt(x[0]).indexOf(q) >= 0; })
+        .forEach(function (x) {
+          var usos = H.centros.filter(function (c) { return !c.archivado && c.financiamiento === x[0]; }).length;
+          tf.appendChild(el('tr', { cls: x[1] ? 'arch' : null }, [
+            el('td', { style: 'white-space:normal' }, [x[0] + ' ', x[1] ? el('span', { cls: 'badge', text: 'Archivado' }) : null]),
+            el('td', { cls: 'n', text: String(usos) }),
+            el('td', { cls: 'n' }, [el('button', { type: 'button', cls: 'btn link', text: x[1] ? 'Reactivar' : 'Archivar', onclick: function () { archivar('financiamiento', x[0], !x[1]); } })])]));
+        });
+      // proyectos
+      pintarProyectos(verArch, q);
+    }
+    /* ---- proyectos, con selección múltiple ---- */
+    var selP = {}, ultimoP = -1, visiblesP = [];
+    function estadoP(nombre) { return (H.proyArchivados || []).indexOf(nombre) >= 0 ? 'arch' : (H.proyectos || []).indexOf(nombre) >= 0 ? 'act' : null; }
+    function pintarProyectos(verArch, q) {
+      var tp = $('#ct-proys tbody'); tp.replaceChildren();
+      Object.keys(selP).forEach(function (k) { if (!estadoP(k) || (estadoP(k) === 'arch' && !verArch)) delete selP[k]; });
+      visiblesP = (H.proyectos || []).map(function (x) { return [x, false]; }).concat(verArch ? (H.proyArchivados || []).map(function (x) { return [x, true]; }) : [])
+        .filter(function (x) { return !q || normTxt(x[0]).indexOf(q) >= 0; });
+      visiblesP.forEach(function (x, i) {
+        var cb = el('input', { type: 'checkbox', 'aria-label': 'Seleccionar ' + x[0] });
+        cb.checked = !!selP[x[0]];
+        cb.addEventListener('click', function (ev) {
+          var marcar = cb.checked;
+          if (ev.shiftKey && ultimoP >= 0 && ultimoP < visiblesP.length) {
+            var a = Math.min(ultimoP, i), b = Math.max(ultimoP, i);
+            for (var j = a; j <= b; j++) marcarP(visiblesP[j][0], marcar);
+          } else marcarP(x[0], marcar);
+          ultimoP = i; refrescarSelP();
+        });
+        tp.appendChild(el('tr', { cls: (x[1] ? 'arch' : '') + (selP[x[0]] ? ' marcada' : ''), 'data-p': x[0] }, [
+          el('td', { cls: 'ck' }, [cb]),
+          el('td', { style: 'white-space:normal' }, [x[0] + ' ', x[1] ? el('span', { cls: 'badge', text: 'Archivado' }) : null]),
+          el('td', { cls: 'n' }, [el('button', { type: 'button', cls: 'btn link', text: x[1] ? 'Reactivar' : 'Archivar', onclick: function () { archivar('proyecto', x[0], !x[1]); } })])]));
+      });
+      if (!visiblesP.length) tp.appendChild(el('tr', null, [el('td', { colspan: 3, cls: 'empty', text: 'Sin resultados.' })]));
+      refrescarSelP();
+    }
+    function marcarP(nombre, si) { if (si) selP[nombre] = 1; else delete selP[nombre]; }
+    function refrescarSelP() {
+      var nombres = Object.keys(selP), act = nombres.filter(function (k) { return estadoP(k) === 'act'; }), arc = nombres.filter(function (k) { return estadoP(k) === 'arch'; });
+      document.querySelectorAll('#ct-proys tbody tr[data-p]').forEach(function (tr) {
+        var si = !!selP[tr.getAttribute('data-p')]; tr.classList.toggle('marcada', si); tr.querySelector('input').checked = si;
+      });
+      var vis = visiblesP.filter(function (x) { return selP[x[0]]; }).length, todos = $('#ct-proys-todos');
+      todos.checked = visiblesP.length > 0 && vis === visiblesP.length; todos.indeterminate = vis > 0 && vis < visiblesP.length; todos.disabled = !visiblesP.length;
+      $('#ct-proys-sel').hidden = !nombres.length;
+      var ocultos = nombres.length - vis;
+      $('#ct-proys-n').textContent = nombres.length + (nombres.length === 1 ? ' seleccionado' : ' seleccionados') + (ocultos ? ' (' + ocultos + ' fuera de la búsqueda)' : '');
+      $('#ct-proys-arch').hidden = !act.length; $('#ct-proys-arch').textContent = 'Archivar (' + act.length + ')';
+      $('#ct-proys-react').hidden = !arc.length; $('#ct-proys-react').textContent = 'Reactivar (' + arc.length + ')';
+    }
+    $('#ct-proys-todos').addEventListener('change', function () {
+      var si = this.checked; visiblesP.forEach(function (x) { marcarP(x[0], si); }); ultimoP = -1; refrescarSelP();
+    });
+    $('#ct-proys-limpiar').addEventListener('click', function () { selP = {}; ultimoP = -1; refrescarSelP(); });
+    function archivarVarios(nombres, si, btn) {
+      enviarCat('archivarProyectos', [nombres, si], btn, function (r) {
+        selP = {}; ultimoP = -1; refrescarSelP();
+        if (!r.cambiados || !r.cambiados.length) return;
+        cm.innerHTML = esc(r.mensaje) + ' <button type="button" class="btn link" id="ct-undo">Deshacer</button>';
+        $('#ct-undo').addEventListener('click', function () { enviarCat('archivarProyectos', [r.cambiados, !si], null); });
+      });
+    }
+    $('#ct-proys-arch').addEventListener('click', function () {
+      var ns = Object.keys(selP).filter(function (k) { return estadoP(k) === 'act'; }); if (ns.length) archivarVarios(ns, true, this);
+    });
+    $('#ct-proys-react').addEventListener('click', function () {
+      var ns = Object.keys(selP).filter(function (k) { return estadoP(k) === 'arch'; }); if (ns.length) archivarVarios(ns, false, this);
+    });
+    $('#ct-area').addEventListener('change', function () { $('#ct-area-nueva-l').hidden = this.value !== NUEVA; });
+    $('#ct-fin').addEventListener('change', function () { $('#ct-fin-nuevo-l').hidden = this.value !== NUEVA; });
+    $('#ct-buscar').addEventListener('input', pintar);
+    $('#ct-ver-arch').addEventListener('change', pintar);
+    function aplicar(cat) {
+      [H, E].forEach(function (X) {
+        if (!X || !X.centros) return;
+        X.centros.length = 0; Array.prototype.push.apply(X.centros, cat.centros);
+        X.financiamientos.length = 0; Array.prototype.push.apply(X.financiamientos, cat.financiamientos);
+        X.finArchivados = cat.finArchivados || [];
+        X.proyectos = cat.proyectos || []; X.proyArchivados = cat.proyArchivados || [];
+      });
+      pintar(); alCambiar();
+    }
+    function enviarCat(fn, args, btn, despues) {
+      if (btn) btn.disabled = true; msg(cm, 'ok', 'Guardando en las dos planillas…');
+      llamar(fn, args, function (r) {
+        if (btn) btn.disabled = false;
+        if (!r.ok) return msg(cm, 'err', esc(r.error));
+        aplicar(r.catalogo); msg(cm, 'ok', esc(r.mensaje)); if (despues) despues(r);
+      }, function (m) { if (btn) btn.disabled = false; msg(cm, 'err', esc(m)); });
+    }
+    function archivar(tipo, nombre, si) {
+      enviarCat('archivarCatalogo', [tipo, nombre, si], null, function (r) {
+        cm.innerHTML = esc(r.mensaje) + ' <button type="button" class="btn link" id="ct-undo">Deshacer</button>';
+        $('#ct-undo').addEventListener('click', function () { enviarCat('archivarCatalogo', [tipo, nombre, !si], null); });
+      });
+    }
+    $('#ct-add-centro').addEventListener('click', function () {
+      var a = $('#ct-area').value === NUEVA ? $('#ct-area-nueva').value.trim() : $('#ct-area').value;
+      var fi = $('#ct-fin').value === NUEVA ? $('#ct-fin-nuevo').value.trim() : $('#ct-fin').value;
+      var c = $('#ct-centro').value.trim();
+      var falta = []; if (!a) falta.push('área'); if (!c) falta.push('centro de costo'); if (!fi) falta.push('financiamiento por defecto');
+      if (falta.length) return msg(cm, 'err', 'Falta: ' + esc(falta.join(', ')) + '.');
+      enviarCat('agregarCentro', [{ area: a, centro: c, financiamiento: fi }], this, function () {
+        $('#ct-centro').value = ''; $('#ct-area-nueva').value = ''; $('#ct-fin-nuevo').value = ''; $('#ct-area').value = ''; $('#ct-fin').value = ''; pintar();
+      });
+    });
+    $('#ct-add-fin').addEventListener('click', function () {
+      var n = $('#ct-fin-solo').value.trim(); if (!n) return msg(cm, 'err', 'Escribe el nombre del financiamiento.');
+      enviarCat('agregarFinanciamiento', [n], this, function () { $('#ct-fin-solo').value = ''; });
+    });
+    $('#ct-add-proy').addEventListener('click', function () {
+      var n = $('#ct-proy-solo').value.trim(); if (!n) return msg(cm, 'err', 'Escribe el nombre del proyecto.');
+      enviarCat('agregarProyecto', [n], this, function () { $('#ct-proy-solo').value = ''; });
+    });
+    pintar();
+  }
+
+  /* ---------- carga ---------- */
+  function start(res) {
+    D = res;
+    $('#loading').hidden = true;
+    if (res.usuario) $('#who').textContent = 'Conectado como ' + res.usuario + '.';
+    var errs = [];
+    if (res.egresos.status === 'ok') egreso = initEgresos(res.egresos); else errs.push('egresos: ' + res.egresos.message);
+    if (res.honorarios.status === 'ok') {
+      hd = initDialogoHonorario(res.honorarios);
+      mensual = initMensual(res.honorarios);
+      initCatalogo(res.honorarios, res.egresos.status === 'ok' ? res.egresos : null, function () {
+        if (egreso) egreso.refrescarCatalogo(); mensual.refrescarCatalogo();
+      });
+    } else errs.push('honorarios: ' + res.honorarios.message);
+    movimientos = initMovimientos(res.egresos, res.honorarios);
+    if (errs.length) {
+      $('#loading').hidden = false; $('#loading').style.color = 'var(--bad)';
+      $('#loading').textContent = /auth\/spreadsheets|permiso para llamar|permission to call/i.test(errs.join(' '))
+        ? 'Tu cuenta no autorizó el acceso a Google Sheets. '
+        : 'No se pudo leer ' + errs.join(' · ');
+    }
+    showTab(current);
+  }
+  if (window.google && google.script && google.script.run) {
+    google.script.run.withSuccessHandler(start).withFailureHandler(function (e) { $('#loading').textContent = 'Error: ' + (e && e.message || e); }).getFormulario();
+  } else if (window.FORM_LOCAL_DATA) {
+    start(window.FORM_LOCAL_DATA);
+  }
+})();
+</script>
+<div class="wrap" style="padding-top:0"><footer class="pie"><span>Corporación Ejemplo · Administración y Finanzas</span><b>DEMO</b></footer></div>
+</body>
+</html>

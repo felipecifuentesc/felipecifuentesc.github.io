@@ -1,0 +1,1089 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Análisis de ingresos, egresos y honorarios 2026</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<style>
+:root{
+  --bg:#faf9f5; --panel:#ffffff; --line:#e5e2d9; --fg:#1f1e1d; --muted:#6b6a65; --grid:#ece9e0;
+  --c-eg:#3a6fb0; --c-ho:#d9822b; --c-3:#2e9a8a; --c-4:#8a6bbf; --c-5:#c4508a; --c-6:#7a8c2e; --c-7:#5b8fd6; --c-8:#a0693c;
+  --c-other:#b9b6ab; --ok:#2f7d4f; --warn:#a5650b; --bad:#b3261e;
+  --sans: system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --serif: Georgia,"Times New Roman",serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#1f1e1d; --panel:#2a2927; --line:#3e3d39; --fg:#f2f0e9; --muted:#a29f95; --grid:#363531;
+    --c-eg:#6f9fe0; --c-ho:#eda15a; --c-3:#55c1b0; --c-4:#ad93dd; --c-5:#e07aad; --c-6:#a8bb55; --c-7:#8cb4ea; --c-8:#c99366;
+    --c-other:#6b6962; --ok:#6cc28f; --warn:#e0a64a; --bad:#f07b72;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"]{
+    --bg:#1f1e1d; --panel:#2a2927; --line:#3e3d39; --fg:#f2f0e9; --muted:#a29f95; --grid:#363531;
+    --c-eg:#6f9fe0; --c-ho:#eda15a; --c-3:#55c1b0; --c-4:#ad93dd; --c-5:#e07aad; --c-6:#a8bb55; --c-7:#8cb4ea; --c-8:#c99366;
+    --c-other:#6b6962; --ok:#6cc28f; --warn:#e0a64a; --bad:#f07b72;
+    color-scheme: dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+/* panel lateral de detalle */
+.det-velo{position:fixed;inset:0;background:rgba(8,20,18,.4);z-index:40}
+.det{position:fixed;top:0;right:0;bottom:0;width:min(600px,100vw);background:var(--bg);border-left:1px solid var(--line);z-index:41;display:flex;flex-direction:column;box-shadow:-12px 0 32px rgba(0,0,0,.18)}
+.det header{padding:16px 18px 10px;border-bottom:1px solid var(--line);background:var(--panel)}
+.det .det-top{display:flex;align-items:flex-start;gap:10px}
+.det h2{font-size:1.05rem;margin:0;flex:1;line-height:1.3}
+.det .det-x{font:inherit;font-size:1.3rem;line-height:1;background:none;border:0;color:var(--muted);cursor:pointer;padding:2px 6px;border-radius:6px}
+.det .det-x:hover{background:var(--grid)}
+.det .det-sub{font-size:.8rem;color:var(--muted);margin:4px 0 0}
+.det .det-tabs{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.det .det-tabs button{font:inherit;font-size:.8rem;border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:999px;padding:4px 12px;cursor:pointer}
+.det .det-tabs button[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.det .det-tools{display:flex;gap:8px;margin-top:10px}
+.det .det-tools input{flex:1;font:inherit;font-size:.85rem;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg)}
+.det .det-tools button{font:inherit;font-size:.8rem;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);cursor:pointer}
+.det .det-body{flex:1;overflow:auto;padding:8px 12px 20px}
+.det .mov{border-bottom:1px solid var(--line);padding:9px 6px;cursor:pointer;border-radius:8px}
+.det .mov:hover{background:color-mix(in srgb,var(--fg) 4%,transparent)}
+.det .mov .l1{display:flex;gap:10px;align-items:baseline}
+.det .mov .txt{flex:1;font-weight:600;font-size:.88rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.det .mov .mto{font-weight:700;font-size:.9rem;white-space:nowrap}
+.det .mov .l2{display:flex;gap:8px;font-size:.76rem;color:var(--muted);margin-top:2px}
+.det .mov .l2 .sp{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.det .mov .est{font-size:.7rem;border:1px solid var(--line);border-radius:999px;padding:0 7px;white-space:nowrap}
+.det dl{display:grid;grid-template-columns:minmax(8rem,38%) 1fr;gap:3px 12px;margin:8px 0 2px;font-size:.8rem;cursor:auto}
+.det dt{color:var(--muted);overflow-wrap:anywhere}
+.det dd{margin:0;overflow-wrap:anywhere}
+.det dd a{color:var(--tema-pink)}
+.det .det-msg{color:var(--muted);font-size:.85rem;padding:24px 6px}
+.det .det-mas{font-size:.78rem;color:var(--muted);padding:10px 6px}
+.hint-clic{color:var(--muted);font-style:italic}
+@media (min-width:800px){.filters{position:sticky;top:0}}
+html,body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:15px}
+.wrap{max-width:1400px;margin:0 auto;padding:20px 16px 32px}
+.head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.theme{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;flex:0 0 auto}
+.theme button{font:inherit;font-size:.8rem;background:var(--panel);color:var(--muted);border:0;padding:5px 11px;cursor:pointer}
+.theme button+button{border-left:1px solid var(--line)}
+.theme button[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
+h1{font-family:var(--serif);font-weight:400;font-size:1.8rem;margin:0}
+.sub{color:var(--muted);margin:4px 0 16px;font-size:.92rem}
+.filters{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-bottom:16px;z-index:5;background:var(--bg);padding:8px 0;border-bottom:1px solid var(--line)}
+.filters label{display:flex;flex-direction:column;gap:2px;font-size:.78rem;color:var(--muted)}
+.filters select,.filters button{font:inherit;font-size:.85rem;padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--fg);max-width:16rem}
+.filters button{cursor:pointer}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));gap:12px;margin-bottom:16px}
+.kpi,.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;min-width:0;position:relative}
+.kpi .l{font-size:.78rem;color:var(--muted)}
+.kpi .v{font-family:var(--serif);font-size:1.7rem;line-height:1.2;margin-top:2px}
+.kpi .s{font-size:.78rem;color:var(--muted);margin-top:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,30rem),1fr));gap:12px;margin-bottom:12px}
+.card.full{grid-column:1/-1}
+.card h2{font-size:1rem;font-weight:600;margin:0}
+.card .note{font-size:.78rem;color:var(--muted);margin:2px 0 8px}
+.chart{width:100%;min-height:60px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:.78rem;color:var(--muted);margin:4px 0 6px}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.sw{width:10px;height:10px;border-radius:2px;display:inline-block;flex:0 0 auto}
+.tt{position:absolute;pointer-events:none;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 9px;font-size:.8rem;box-shadow:0 4px 16px rgba(0,0,0,.15);display:none;z-index:4;max-width:18rem}
+.tt .t{font-weight:600;margin-bottom:2px}
+.tt div{display:flex;align-items:center;gap:6px}
+svg text{fill:var(--muted);font-family:var(--sans);font-size:11px}
+svg .lbl{fill:var(--fg)}
+svg .clickable{cursor:pointer}
+.empty{color:var(--muted);font-size:.85rem;padding:16px 0}
+.tbl-wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.85rem}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
+th{font-weight:600;color:var(--muted);cursor:pointer;user-select:none}
+th[aria-sort]::after{content:" ▾"}th[aria-sort=ascending]::after{content:" ▴"}
+tbody tr:hover{background:color-mix(in srgb,var(--fg) 5%,transparent)}
+#status{font-size:.78rem;color:var(--muted);margin-top:16px}
+#status.err{color:var(--bad)}
+.bar-pct{fill:var(--muted)}
+.sec-t{font-size:.72rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:4px 0 8px}
+.kpi .v.pos{color:var(--ok)} .kpi .v.neg{color:var(--bad)}
+.aviso{font-size:.82rem;color:var(--muted);background:var(--panel);border:1px dashed var(--line);border-radius:10px;padding:10px 14px;margin:0 0 12px}
+
+/* =================== Tema de la demo =================== */
+:root{
+  --tema-navy:#1D3B36; --tema-navy2:#234A43; --tema-magenta:#A8480F; --tema-pink:#C85A17; --tema-rosa:#F0A868; --tema-lav:#F6F7F4; --tema-lav2:#E8EBE4;
+  --sans: Arial, "Helvetica Neue", Helvetica, sans-serif; --serif: Arial, "Helvetica Neue", Helvetica, sans-serif;
+  --bg:#F6F7F4; --panel:#FFFFFF; --line:#DDE1DA; --fg:#1D3B36; --muted:#57655F;
+  --ok:#1F7A55; --warn:#8A5208; --bad:#B42318;
+  --franja:linear-gradient(90deg,#1D3B36 0%,#2F6355 55%,#C85A17 100%);
+  --banda:linear-gradient(115deg,#1D3B36 0%,#234A43 55%,#2F6355 100%);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#12211E; --panel:#1A2E2A; --line:#2F4842; --fg:#F6F7F4; --muted:#AFC0B9;
+    --ok:#6FD3A2; --warn:#F0B45A; --bad:#FF8A80;
+    --banda:linear-gradient(115deg,#0C1816 0%,#16302B 55%,#1F4A41 100%);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#12211E; --panel:#1A2E2A; --line:#2F4842; --fg:#F6F7F4; --muted:#AFC0B9;
+  --ok:#6FD3A2; --warn:#F0B45A; --bad:#FF8A80;
+  --banda:linear-gradient(115deg,#0C1816 0%,#16302B 55%,#1F4A41 100%);
+  color-scheme: dark;
+}
+html,body{font-family:var(--sans)}
+/* encabezado tipo portada */
+.marca{position:relative;background:var(--banda);color:#fff;border-radius:14px;padding:22px 24px 26px;margin-bottom:18px;overflow:hidden;display:flex;gap:16px;align-items:center;justify-content:space-between}
+.marca::after{content:"";position:absolute;left:0;right:0;bottom:0;height:5px;background:var(--franja)}
+.marca .ceja{display:flex;align-items:center;gap:10px;margin:0 0 8px;font-size:.7rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--tema-rosa)}
+.marca .ceja::before{content:"";width:28px;height:3px;border-radius:2px;background:var(--tema-pink)}
+.marca h1{font-family:var(--sans);font-weight:700;letter-spacing:.02em;color:#fff;font-size:1.75rem;margin:0}
+.marca .sub{color:#D3E0DB;margin:6px 0 0;max-width:52rem}
+.marca .der{display:flex;flex-direction:column;align-items:flex-end;gap:10px;flex:0 0 auto}
+.marca .masc{width:86px;height:86px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.marca .masc img{width:70px;height:auto}
+.marca .theme{border-color:rgba(255,255,255,.35)}
+.marca .theme button{background:transparent;color:#D3E0DB}
+.marca .theme button+button{border-left-color:rgba(255,255,255,.35)}
+.marca .theme button[aria-pressed="true"]{background:#fff;color:var(--tema-navy)}
+@media (max-width:640px){.marca{flex-direction:column;align-items:flex-start}.marca .der{flex-direction:row-reverse;align-items:center;width:100%;justify-content:space-between}.marca .masc{width:64px;height:64px}.marca .masc img{width:52px}.marca h1{font-size:1.4rem}}
+/* pie con la franja */
+.pie{margin-top:28px;border-top:5px solid transparent;border-image:var(--franja) 1;padding-top:8px;display:flex;justify-content:space-between;font-size:.7rem;color:var(--muted);letter-spacing:.08em}
+.pie b{letter-spacing:.32em;color:var(--tema-pink)}
+
+:root{ --grid:#E8EBE4; --c-eg:#2F6F9F; --c-ho:#C85A17; --c-3:#B08A12; --c-4:#1F9E89; --c-5:#8A5CC4; --c-6:#4FA3E0; --c-7:#A8326A; --c-8:#7FA33A; --c-other:#C5C4C8; }
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --grid:#29403A; --c-eg:#6FA8D6; --c-ho:#EE8F4A; --c-3:#D9B23A; --c-4:#25A892; --c-5:#A276DE; --c-6:#C9437F; --c-7:#4FA6E3; --c-8:#77A63B; --c-other:#57655F; } }
+:root[data-theme="dark"]{ --grid:#29403A; --c-eg:#6FA8D6; --c-ho:#EE8F4A; --c-3:#D9B23A; --c-4:#25A892; --c-5:#A276DE; --c-6:#C9437F; --c-7:#4FA6E3; --c-8:#77A63B; --c-other:#57655F; }
+.kpi{border-top:3px solid var(--tema-rosa);border-radius:12px}
+.kpi .l{text-transform:uppercase;letter-spacing:.08em;font-size:.66rem;font-weight:700}
+.kpi .v{font-family:var(--sans);font-weight:700;letter-spacing:-.01em}
+.card{border-radius:12px}
+.card h2{letter-spacing:.02em}
+.filters{background:var(--bg)}
+.filters select,.filters button{border-radius:8px}
+#f-reset{background:var(--tema-navy);color:#fff;border-color:var(--tema-navy)}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) #f-reset{background:var(--tema-rosa);color:var(--tema-navy);border-color:var(--tema-rosa)} }
+:root[data-theme="dark"] #f-reset{background:var(--tema-rosa);color:var(--tema-navy);border-color:var(--tema-rosa)}
+
+.marca .logo{display:inline-flex;align-items:center;background:#fff;border-radius:10px;padding:6px 12px;margin:0 0 12px;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+.marca .logo img{height:42px;width:auto;display:block}
+@media (max-width:640px){.marca .logo img{height:34px}}
+.demo{margin:0;padding:8px 16px;background:#FBE9B7;color:#3a2c05;font-size:14px;line-height:1.4;display:flex;flex-wrap:wrap;gap:2px 18px;align-items:center}
+.demo a,.demo button{color:inherit;font:inherit;text-decoration:underline;background:none;border:0;padding:4px 0;cursor:pointer}
+.marca .logo{gap:10px;color:#1D3B36;font-size:1.05rem}
+</style>
+</head>
+<body>
+<p class="demo"><span><b>Demo</b> con empresa, personas y montos ficticios. Lo que cambies se borra al cerrar la pestaña.</span> <a href="registro.html">Abrir el registro</a> <button type="button" onclick="reiniciarDemo()">Reiniciar datos</button> <a href="../../">Volver al portafolio</a></p>
+<div class="wrap">
+  <header class="marca"><div><div class="logo"><svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#C85A17"/><path d="M9 23V14M16 23V9M23 23v-6" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg><b>Corporación Ejemplo</b></div><p class="ceja">Administración y Finanzas</p><h1>Análisis de ingresos, egresos y honorarios 2026</h1><p class="sub">Ingresos por facturas de venta vigentes (mes de emisión), egresos por mes de emisión del documento y honorarios por período de la boleta (monto bruto). En la versión original, los datos se leen en vivo desde Google Sheets.</p></div><div class="der"><div class="theme" role="group" aria-label="Tema"><button type="button" data-t="auto">Auto</button><button type="button" data-t="light">Claro</button><button type="button" data-t="dark">Oscuro</button></div></div></header>
+
+  <div class="filters">
+    <label>Movimientos<select id="f-tipo"><option value="todos">Todo (ingresos y salidas)</option><option value="in">Solo ingresos y neto</option><option value="eg">Solo egresos</option><option value="ho">Solo honorarios</option></select></label>
+    <label>Montos<select id="f-iva"><option value="sin">Sin IVA (neto)</option><option value="con">Con IVA (total)</option></select></label>
+    <label>Área<select id="f-area"></select></label>
+    <label>Centro de costo<select id="f-cc"></select></label>
+    <label>Financiamiento<select id="f-fin"></select></label>
+    <label>Desde<select id="f-desde"></select></label>
+    <label>Hasta<select id="f-hasta"></select></label>
+    <button id="f-reset" type="button">Limpiar filtros</button>
+  </div>
+
+  <section data-tipo="neto" id="sec-neto">
+    <p class="sec-t">Resultado neto: ingresos − salidas</p>
+    <p class="aviso" id="neto-aviso" hidden></p>
+    <div class="kpis">
+      <div class="kpi"><div class="l">Ingresos facturados</div><div class="v" id="k-in">—</div><div class="s" id="k-in-s">—</div></div>
+      <div class="kpi"><div class="l">Salidas</div><div class="v" id="k-sal">—</div><div class="s" id="k-sal-s">egresos + honorarios brutos</div></div>
+      <div class="kpi"><div class="l">Resultado neto</div><div class="v" id="k-neto">—</div><div class="s" id="k-neto-s">—</div></div>
+      <div class="kpi"><div class="l">Meses con resultado negativo</div><div class="v" id="k-neg">—</div><div class="s" id="k-neg-s">—</div></div>
+    </div>
+    <div class="grid">
+      <div class="card full"><h2>Ingresos, salidas y resultado neto por mes</h2><p class="note" id="n-neto">—</p><div class="legend" id="lg-neto"></div><div class="chart" id="ch-neto"></div></div>
+      <div class="card"><h2>Resultado neto por área</h2><p class="note">Ingresos menos egresos y honorarios del área. Clic en un área: filtrar; otro clic: ver sus movimientos.</p><div class="chart" id="ch-neto-area"></div></div>
+      <div class="card full"><h2>Resultado neto por centro de costo</h2><p class="note" id="n-neto-cc">Haz clic en un encabezado para ordenar y en un centro para filtrar.</p><div class="tbl-wrap"><table id="tbl-neto"><thead><tr>
+        <th data-k="cc">Centro de costo</th><th data-k="area">Área</th><th data-k="in">Ingresos</th><th data-k="eg">Egresos</th><th data-k="ho">Honorarios</th><th data-k="neto" aria-sort="descending">Resultado neto</th>
+      </tr></thead><tbody></tbody></table></div></div>
+      <div class="card" id="card-cli"><h2>Clientes con más facturación</h2><p class="note">Los 10 mayores por monto facturado vigente.</p><div class="chart" id="ch-cli"></div></div>
+    </div>
+    <p class="sec-t" data-tipo="in" style="margin-top:8px">Detalle de ingresos</p>
+  </section>
+
+  <div class="grid" data-tipo="in">
+    <div class="card full"><h2>Ingresos mensuales por área</h2><p class="note" id="n-in-mes">Facturas vigentes por mes de emisión. Pasa el cursor para ver el detalle.</p><div class="legend" id="lg-in-mes"></div><div class="chart" id="ch-in-mes"></div></div>
+    <div class="card"><h2>Ingresos por área</h2><p class="note">Clic en un área: filtrar; otro clic: ver sus movimientos.</p><div class="chart" id="ch-in-area"></div></div>
+    <div class="card"><h2>Por tipo de documento</h2><p class="note">Factura afecta, exenta o de exportación.</p><div class="chart" id="ch-in-td"></div></div>
+    <div class="card"><h2>Centros de costo con más ingresos</h2><p class="note">Centro de costo de la factura cruzado con el catálogo. Los 12 mayores.</p><div class="chart" id="ch-in-cc"></div></div>
+    <div class="card"><h2>Por moneda de facturación</h2><p class="note">En pesos; en el detalle, el monto en la moneda original.</p><div class="chart" id="ch-in-mon"></div></div>
+    <div class="card full"><h2>Detalle de ingresos por centro de costo</h2><p class="note">Clic en un encabezado: ordenar. Clic en un centro: filtrar; otro clic: ver sus facturas.</p><div class="tbl-wrap"><table id="tbl-in"><thead><tr>
+      <th data-k="cc">Centro de costo</th><th data-k="area">Área</th><th data-k="n">Facturas</th><th data-k="v" aria-sort="descending">Ingresos</th><th data-k="pct">% del total</th><th data-k="prom">Promedio por factura</th>
+    </tr></thead><tbody></tbody></table></div></div>
+  </div>
+
+  <p class="sec-t" data-tipo="salidas" style="margin-top:8px">Detalle de salidas</p>
+  <div class="kpis" data-tipo="gasto">
+    <div class="kpi" data-tipo="todos"><div class="l">Gasto total</div><div class="v" id="k-total">—</div><div class="s">egresos + honorarios brutos</div></div>
+    <div class="kpi" data-tipo="eg"><div class="l">Egresos</div><div class="v" id="k-eg">—</div><div class="s" id="k-eg-s">—</div></div>
+    <div class="kpi" data-tipo="ho"><div class="l">Honorarios brutos</div><div class="v" id="k-ho">—</div><div class="s" id="k-ho-s">—</div></div>
+    <div class="kpi" data-tipo="ho"><div class="l">Personas a honorarios</div><div class="v" id="k-per">—</div><div class="s" id="k-per-s">—</div></div>
+    <div class="kpi" data-tipo="eg"><div class="l">Egresos pendientes o vencidos</div><div class="v" id="k-pend">—</div><div class="s" id="k-pend-s">—</div></div>
+    <div class="kpi" data-tipo="ho"><div class="l">Honorarios por confirmar pago</div><div class="v" id="k-conf">—</div><div class="s" id="k-conf-s">—</div></div>
+  </div>
+
+  <div class="grid" data-tipo="gasto">
+    <div class="card full"><h2>Gasto mensual</h2><p class="note" id="n-mes">Egresos y honorarios por mes. Pasa el cursor para ver el detalle.</p><div class="legend" id="lg-mes"></div><div class="chart" id="ch-mes"></div></div>
+    <div class="card"><h2>Gasto por área</h2><p class="note">Clic en un área: filtrar; otro clic: ver sus movimientos.</p><div class="legend" id="lg-area"></div><div class="chart" id="ch-area"></div></div>
+    <div class="card"><h2>Por fuente de financiamiento</h2><p class="note" id="n-fin">Egresos y honorarios juntos. Clic: filtrar; otro clic: ver los movimientos.</p><div class="chart" id="ch-fin"></div></div>
+    <div class="card"><h2>Centros de costo con más gasto</h2><p class="note">Los 12 mayores. Clic: filtrar; otro clic: ver los movimientos.</p><div class="legend" id="lg-cc"></div><div class="chart" id="ch-cc"></div></div>
+    <div class="card" data-tipo="eg"><h2>Egresos por tipo de gasto</h2><p class="note">Monto y n° de movimientos.</p><div class="chart" id="ch-tg"></div></div>
+    <div class="card" data-tipo="ho"><h2>Honorarios por categoría</h2><p class="note">Monto bruto; en el detalle, personas distintas.</p><div class="chart" id="ch-cat"></div></div>
+    <div class="card" data-tipo="ho"><h2>Personas con boleta por mes</h2><p class="note">Personas distintas con honorarios en cada período, y monto bruto promedio por persona.</p><div class="chart" id="ch-per"></div></div>
+    <div class="card" id="card-prov" data-tipo="eg"><h2>Proveedores con más egresos</h2><p class="note">Los 10 mayores por monto total.</p><div class="chart" id="ch-prov"></div></div>
+    <div class="card"><h2>Estado de pago</h2><p class="note">Monto según estado de pago en cada planilla.</p><div class="legend" id="lg-est"></div><div class="chart" id="ch-est"></div></div>
+    <div class="card full"><h2>Detalle por centro de costo</h2><p class="note">Clic en un encabezado: ordenar. Clic en un centro: filtrar; otro clic: ver sus movimientos.</p><div class="tbl-wrap"><table id="tbl-cc"><thead><tr>
+      <th data-k="cc">Centro de costo</th><th data-k="area">Área</th><th data-k="eg" data-tipo="eg">Egresos</th><th data-k="ho" data-tipo="ho">Honorarios</th><th data-k="total" aria-sort="descending">Total</th><th data-k="pct">% del total</th><th data-k="per" data-tipo="ho">Personas</th>
+    </tr></thead><tbody></tbody></table></div></div>
+  </div>
+
+  <div id="status">Cargando datos…</div>
+  <div class="det-velo" id="det-velo" hidden></div>
+  <aside class="det" id="det" hidden role="dialog" aria-modal="true" aria-labelledby="det-t">
+    <header>
+      <div class="det-top"><h2 id="det-t">Movimientos</h2><button type="button" class="det-x" id="det-x" aria-label="Cerrar">×</button></div>
+      <p class="det-sub" id="det-sub"></p>
+      <div class="det-tabs" id="det-tabs"></div>
+      <div class="det-tools"><input id="det-q" type="search" placeholder="Buscar en estos movimientos" aria-label="Buscar en estos movimientos"><button type="button" id="det-csv">Descargar CSV</button></div>
+    </header>
+    <div class="det-body" id="det-body"></div>
+  </aside>
+</div>
+
+<script src="planillas.js"></script>
+<script src="servidor-dashboard.js"></script>
+<script>
+(function () {
+  'use strict';
+  var POLL_MS = 60 * 1000;
+  var css = function (v) { return 'var(' + v + ')'; };
+  var COL = { eg: css('--c-eg'), ho: css('--c-ho') };
+  var PAL = ['--c-eg', '--c-ho', '--c-3', '--c-4', '--c-5', '--c-6', '--c-7', '--c-8'].map(css);
+  var OTHER = css('--c-other');
+  var MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+
+  var fmtM = function (v) { return '$' + (v / 1e6).toLocaleString('es-CL', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' M'; };
+  var fmtN = function (v) { return Math.round(v).toLocaleString('es-CL'); };
+  var fmtP = function (v) { return (v * 100).toLocaleString('es-CL', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '%'; };
+  var fmtMes = function (m) { var p = String(m).split('-'); return p.length === 2 ? MESES[+p[1] - 1] + ' ' + p[0].slice(2) : m; };
+  var fmtPeso = function (v) { return '$' + fmtN(v); };
+
+  var raw = null, lastSig = null;
+  var F = { tipo: 'todos', area: 'Todas', cc: 'Todos', fin: 'Todos', desde: '', hasta: '', iva: 'sin' };
+  try { var tipoGuardado = localStorage.getItem('demo-dash-tipo'); if (['eg', 'ho', 'in'].indexOf(tipoGuardado) >= 0) F.tipo = tipoGuardado; } catch (e) {}
+  try { if (localStorage.getItem('demo-dash-iva') === 'con') F.iva = 'con'; } catch (e) {}
+  COL.in = css('--c-4');
+  var sortKey = 'total', sortAsc = false;
+
+  /* ---------- normalización de etiquetas (mayúsculas/tildes) ---------- */
+  function keyOf(s) { return String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim(); }
+  function canon(rows, field) {
+    var counts = {};
+    rows.forEach(function (r) { var k = keyOf(r[field]); (counts[k] = counts[k] || {})[r[field]] = ((counts[k] || {})[r[field]] || 0) + 1; });
+    var best = {};
+    Object.keys(counts).forEach(function (k) {
+      var forms = counts[k]; best[k] = Object.keys(forms).sort(function (a, b) { return forms[b] - forms[a]; })[0];
+    });
+    rows.forEach(function (r) { r[field] = best[keyOf(r[field])]; });
+  }
+
+  /* ---------- utilidades de agregación ---------- */
+  function sumBy(rows, key, val) {
+    var m = new Map();
+    rows.forEach(function (r) { var k = typeof key === 'function' ? key(r) : r[key]; m.set(k, (m.get(k) || 0) + (val ? val(r) : r.monto)); });
+    return m;
+  }
+  function uniq(rows, field) { var s = new Set(); rows.forEach(function (r) { if (r[field]) s.add(r[field]); }); return s; }
+  function sum(rows) { return rows.reduce(function (a, r) { return a + r.monto; }, 0); }
+
+  /* ---------- filtros ---------- */
+  function applyFilters(rows, skip) {
+    return rows.filter(function (r) {
+      if (skip !== 'area' && F.area !== 'Todas' && r.area !== F.area) return false;
+      if (skip !== 'cc' && F.cc !== 'Todos' && r.cc !== F.cc) return false;
+      if (skip !== 'fin' && F.fin !== 'Todos' && r.fin !== F.fin) return false;
+      if (skip !== 'mes' && F.desde && r.m !== 'Sin fecha' && r.m < F.desde) return false;
+      if (skip !== 'mes' && F.hasta && r.m !== 'Sin fecha' && r.m > F.hasta) return false;
+      if (skip !== 'mes' && (F.desde || F.hasta) && r.m === 'Sin fecha') return false;
+      return true;
+    });
+  }
+  function fillSelect(id, values, current, allLabel, labelFn) {
+    var el = document.getElementById(id);
+    var opts = [allLabel].concat(values);
+    el.replaceChildren();
+    opts.forEach(function (v, i) {
+      var o = document.createElement('option');
+      o.value = i === 0 && allLabel === '' ? '' : v;
+      o.textContent = i === 0 ? (allLabel || 'Todos') : (labelFn ? labelFn(v) : v);
+      el.appendChild(o);
+    });
+    el.value = opts.indexOf(current) >= 0 || current === '' ? current : opts[0];
+  }
+  function refreshFilters(all) {
+    var areas = Array.from(uniq(all, 'area')).sort();
+    if (areas.indexOf(F.area) < 0) F.area = 'Todas';
+    fillSelect('f-area', areas, F.area, 'Todas');
+    var ccs = Array.from(uniq(all.filter(function (r) { return F.area === 'Todas' || r.area === F.area; }), 'cc')).sort();
+    if (ccs.indexOf(F.cc) < 0) F.cc = 'Todos';
+    fillSelect('f-cc', ccs, F.cc, 'Todos');
+    var fins = Array.from(uniq(all, 'fin')).sort();
+    if (fins.indexOf(F.fin) < 0) F.fin = 'Todos';
+    fillSelect('f-fin', fins, F.fin, 'Todos');
+    var meses = Array.from(uniq(all, 'm')).filter(function (m) { return m !== 'Sin fecha'; }).sort();
+    var d = document.getElementById('f-desde'), h = document.getElementById('f-hasta');
+    [d, h].forEach(function (el, j) {
+      el.replaceChildren();
+      var o0 = document.createElement('option'); o0.value = ''; o0.textContent = j ? 'Último mes' : 'Primer mes'; el.appendChild(o0);
+      meses.forEach(function (m) { var o = document.createElement('option'); o.value = m; o.textContent = fmtMes(m); el.appendChild(o); });
+    });
+    d.value = F.desde; h.value = F.hasta;
+  }
+  function setF(patch) { Object.assign(F, patch); draw(); }
+  document.getElementById('f-tipo').addEventListener('change', function (e) { try { localStorage.setItem('demo-dash-tipo', e.target.value); } catch (x) {} setF({ tipo: e.target.value }); });
+  document.getElementById('f-area').addEventListener('change', function (e) { setF({ area: e.target.value, cc: 'Todos' }); });
+  document.getElementById('f-cc').addEventListener('change', function (e) { setF({ cc: e.target.value }); });
+  document.getElementById('f-fin').addEventListener('change', function (e) { setF({ fin: e.target.value }); });
+  document.getElementById('f-desde').addEventListener('change', function (e) { setF({ desde: e.target.value }); });
+  document.getElementById('f-hasta').addEventListener('change', function (e) { setF({ hasta: e.target.value }); });
+  document.getElementById('f-iva').addEventListener('change', function (e) { try { localStorage.setItem('demo-dash-iva', e.target.value); } catch (x) {} setF({ iva: e.target.value }); });
+  document.getElementById('f-reset').addEventListener('click', function () { try { localStorage.removeItem('demo-dash-tipo'); } catch (x) {} setF({ tipo: 'todos', area: 'Todas', cc: 'Todos', fin: 'Todos', desde: '', hasta: '' }); });
+
+  /* ---------- tooltip ---------- */
+  function tooltip(card) {
+    var tt = card.querySelector('.tt');
+    if (!tt) { tt = document.createElement('div'); tt.className = 'tt'; card.appendChild(tt); }
+    return {
+      show: function (ev, title, lines) {
+        tt.replaceChildren();
+        var t = document.createElement('div'); t.className = 't'; t.textContent = title; tt.appendChild(t);
+        lines.forEach(function (l) {
+          var d = document.createElement('div');
+          if (l[0]) { var s = document.createElement('span'); s.className = 'sw'; s.style.background = l[0]; d.appendChild(s); }
+          d.appendChild(document.createTextNode(l[1])); tt.appendChild(d);
+        });
+        tt.style.display = 'block';
+        var cb = card.getBoundingClientRect();
+        var x = ev.clientX - cb.left + 12, y = ev.clientY - cb.top + 12;
+        if (x + tt.offsetWidth > cb.width - 4) x = Math.max(4, ev.clientX - cb.left - tt.offsetWidth - 12);
+        if (y + tt.offsetHeight > cb.height - 4) y = Math.max(4, ev.clientY - cb.top - tt.offsetHeight - 12);
+        tt.style.left = x + 'px'; tt.style.top = y + 'px';
+      },
+      hide: function () { tt.style.display = 'none'; }
+    };
+  }
+  function legend(id, items) {
+    var el = document.getElementById(id); el.replaceChildren();
+    items.forEach(function (it) {
+      var s = document.createElement('span'); var w = document.createElement('i'); w.className = 'sw'; w.style.background = it[1];
+      s.appendChild(w); s.appendChild(document.createTextNode(it[0])); el.appendChild(s);
+    });
+  }
+  function empty(el, msg) { el.replaceChildren(); var p = document.createElement('div'); p.className = 'empty'; p.textContent = msg || 'Sin datos para estos filtros.'; el.appendChild(p); }
+  function truncate(s, n) { s = String(s); return s.length > n ? s.slice(0, n - 1) + '…' : s; }
+
+  /* ---------- gráficos ---------- */
+  // Barras verticales apiladas. cats: etiquetas X; series: [{key,label,color}]; get(cat,key) -> valor
+  function stackedV(el, cats, series, get, opts) {
+    opts = opts || {};
+    el.replaceChildren();
+    if (!cats.length) return empty(el);
+    var W = Math.max(280, el.clientWidth), H = opts.height || 260, m = { t: 10, r: 8, b: 26, l: 56 };
+    var x = d3.scaleBand().domain(cats).range([m.l, W - m.r]).padding(0.25);
+    var tot = cats.map(function (c) { return series.reduce(function (a, s) { return a + get(c, s.key); }, 0); });
+    var y = d3.scaleLinear().domain([0, d3.max(tot) || 1]).nice().range([H - m.b, m.t]);
+    var svg = d3.select(el).append('svg').attr('width', '100%').attr('viewBox', '0 0 ' + W + ' ' + H);
+    svg.append('g').selectAll('line').data(y.ticks(5)).join('line')
+      .attr('x1', m.l).attr('x2', W - m.r).attr('y1', y).attr('y2', y).style('stroke', 'var(--grid)');
+    svg.append('g').selectAll('text').data(y.ticks(5)).join('text')
+      .attr('x', m.l - 6).attr('y', y).attr('dy', '0.32em').attr('text-anchor', 'end').text(opts.yFmt || function (v) { return fmtM(v).replace(',0', ''); });
+    var every = Math.ceil(cats.length / Math.max(1, Math.floor((W - m.l) / 46)));
+    svg.append('g').selectAll('text').data(cats).join('text')
+      .attr('x', function (c) { return x(c) + x.bandwidth() / 2; }).attr('y', H - 8).attr('text-anchor', 'middle')
+      .text(function (c, i) { return i % every === 0 ? (opts.xFmt || fmtMes)(c) : ''; });
+    var tt = tooltip(el.closest('.card'));
+    cats.forEach(function (c, i) {
+      var y0 = 0;
+      series.forEach(function (s) {
+        var v = get(c, s.key); if (!v) return;
+        svg.append('rect').attr('x', x(c)).attr('width', x.bandwidth())
+          .attr('y', y(y0 + v)).attr('height', Math.max(0, y(y0) - y(y0 + v))).style('fill', s.color).style('stroke', 'var(--panel)').style('stroke-width', 2);
+        y0 += v;
+      });
+      svg.append('rect').attr('x', x(c)).attr('width', x.bandwidth()).attr('y', m.t).attr('height', H - m.b - m.t).style('fill', 'transparent')
+        .on('mousemove', function (ev) {
+          var lines = series.map(function (s) { return [s.color, s.label + ': ' + (opts.vFmt || fmtM)(get(c, s.key))]; });
+          if (series.length > 1) lines.push([null, 'Total: ' + (opts.vFmt || fmtM)(tot[i])]);
+          if (opts.extra) lines = lines.concat(opts.extra(c));
+          if (opts.onClick) lines.push([null, HINT_DET]);
+          tt.show(ev, (opts.xFmt || fmtMes)(c), lines);
+        }).on('mouseleave', tt.hide).attr('class', opts.onClick ? 'clickable' : null)
+        .on('click', function () { if (opts.onClick) { tt.hide(); opts.onClick(c); } });
+    });
+  }
+
+  // Barras horizontales (apiladas si hay varias series). rows: [{label, vals:{key:v}, extra?}]
+  function hBars(el, rows, series, opts) {
+    opts = opts || {};
+    el.replaceChildren();
+    if (!rows.length) return empty(el);
+    var W = Math.max(280, el.clientWidth), rowH = 26;
+    var labelW = Math.min(190, Math.max(90, W * 0.36)), valW = 70;
+    var H = rows.length * rowH + 6;
+    var tot = rows.map(function (r) { return series.reduce(function (a, s) { return a + (r.vals[s.key] || 0); }, 0); });
+    var x = d3.scaleLinear().domain([0, d3.max(tot) || 1]).range([0, W - labelW - valW - 8]);
+    var svg = d3.select(el).append('svg').attr('width', '100%').attr('viewBox', '0 0 ' + W + ' ' + H);
+    var tt = tooltip(el.closest('.card'));
+    var maxChars = Math.floor(labelW / 7.4);
+    rows.forEach(function (r, i) {
+      var g = svg.append('g').attr('transform', 'translate(0,' + (i * rowH + 3) + ')');
+      var clic = opts.onClick && r.label !== 'Otros';
+      if (clic) g.attr('class', 'clickable').on('click', function (ev) {
+        tt.hide();
+        // en barras apiladas, el segmento bajo el cursor (p. ej. el estado de pago)
+        var px = d3.pointer(ev, svg.node())[0] - labelW, acc = 0, seg = null;
+        series.forEach(function (s) { var w = x(r.vals[s.key] || 0); if (px >= x(acc) && px <= x(acc) + w) seg = s.key; acc += r.vals[s.key] || 0; });
+        opts.onClick(r, seg);
+      });
+      g.append('text').attr('class', 'lbl').attr('x', labelW - 8).attr('y', rowH / 2 - 2).attr('dy', '0.32em').attr('text-anchor', 'end')
+        .text(truncate(r.label, maxChars));
+      var x0 = 0;
+      series.forEach(function (s) {
+        var v = r.vals[s.key] || 0; if (!v) return;
+        g.append('rect').attr('x', labelW + x(x0)).attr('y', 3).attr('height', rowH - 10).attr('width', Math.max(1, x(v))).attr('rx', 2)
+          .style('fill', typeof s.color === 'function' ? s.color(r, i) : s.color).style('stroke', 'var(--panel)').style('stroke-width', 2);
+        x0 += v;
+      });
+      g.append('text').attr('x', labelW + x(tot[i]) + 6).attr('y', rowH / 2 - 2).attr('dy', '0.32em').text((opts.vFmt || fmtM)(tot[i]));
+      g.append('rect').attr('x', 0).attr('y', 0).attr('width', W).attr('height', rowH).style('fill', 'transparent')
+        .on('mousemove', function (ev) {
+          var lines = series.length > 1 ? series.map(function (s) { return [s.color, s.label + ': ' + (opts.vFmt || fmtM)(r.vals[s.key] || 0)]; }) : [];
+          lines.push([null, (series.length > 1 ? 'Total: ' : '') + (opts.vFmt || fmtM)(tot[i]) + (opts.share ? ' · ' + fmtP(tot[i] / opts.share) : '')]);
+          if (r.extra) lines = lines.concat(r.extra);
+          if (clic) lines.push([null, typeof opts.hint === 'function' ? opts.hint(r) : (opts.hint || HINT_DET)]);
+          tt.show(ev, r.label, lines);
+        }).on('mouseleave', tt.hide);
+    });
+  }
+
+  function donut(el, items, opts) {
+    el.replaceChildren();
+    var total = d3.sum(items, function (d) { return d.value; });
+    if (!total) return empty(el);
+    var W = Math.max(280, el.clientWidth), side = Math.min(220, W * 0.45), R = side / 2;
+    var wrap = document.createElement('div'); wrap.style.cssText = 'display:flex;flex-wrap:wrap;gap:16px;align-items:center';
+    el.appendChild(wrap);
+    var svgBox = document.createElement('div'); svgBox.style.cssText = 'flex:0 0 ' + side + 'px'; wrap.appendChild(svgBox);
+    var svg = d3.select(svgBox).append('svg').attr('width', '100%').attr('viewBox', [-R, -R, side, side].join(' '));
+    var arcs = d3.pie().sort(null).value(function (d) { return d.value; })(items);
+    var arc = d3.arc().innerRadius(R * 0.6).outerRadius(R - 2);
+    var tt = tooltip(el.closest('.card'));
+    svg.selectAll('path').data(arcs).join('path').attr('d', arc).style('fill', function (d) { return d.data.color; })
+      .style('stroke', 'var(--panel)').style('stroke-width', 1.5).attr('class', opts.onClick ? 'clickable' : null)
+      .on('mousemove', function (ev, d) {
+        var l = [[d.data.color, fmtM(d.data.value) + ' · ' + fmtP(d.data.value / total)]];
+        if (opts.onClick && d.data.label !== 'Otros') l.push([null, typeof opts.hint === 'function' ? opts.hint(d.data) : (opts.hint || HINT_DET)]);
+        tt.show(ev, d.data.label, l);
+      })
+      .on('mouseleave', tt.hide)
+      .on('click', function (ev, d) { if (opts.onClick && d.data.label !== 'Otros') { tt.hide(); opts.onClick(d.data); } });
+    svg.append('text').attr('class', 'lbl').attr('text-anchor', 'middle').attr('dy', '-0.1em').style('font-family', 'var(--serif)').style('font-size', '16px').text(fmtM(total));
+    svg.append('text').attr('text-anchor', 'middle').attr('dy', '1.3em').text('total');
+    var list = document.createElement('div'); list.style.cssText = 'flex:1 1 12rem;display:flex;flex-direction:column;gap:4px;font-size:.82rem;min-width:0';
+    items.forEach(function (d) {
+      var row = document.createElement('div'); row.style.cssText = 'display:flex;gap:6px;align-items:center' + (opts.onClick && d.label !== 'Otros' ? ';cursor:pointer' : '');
+      var sw = document.createElement('span'); sw.className = 'sw'; sw.style.background = d.color;
+      var name = document.createElement('span'); name.textContent = d.label; name.style.cssText = 'flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
+      var p = document.createElement('span'); p.textContent = fmtP(d.value / total); p.style.color = 'var(--muted)';
+      row.append(sw, name, p);
+      if (opts.onClick && d.label !== 'Otros') row.addEventListener('click', function () { opts.onClick(d); });
+      list.appendChild(row);
+    });
+    wrap.appendChild(list);
+  }
+
+  // Ingresos hacia arriba, salidas (egresos + honorarios) hacia abajo, y la línea del resultado neto.
+  function netoMensual(el, meses, get, onClick) {
+    el.replaceChildren();
+    if (!meses.length) return empty(el);
+    var W = Math.max(280, el.clientWidth), H = 300, m = { t: 12, r: 10, b: 26, l: 60 };
+    var x = d3.scaleBand().domain(meses).range([m.l, W - m.r]).padding(0.28);
+    var maxUp = d3.max(meses, function (c) { var g = get(c); return Math.max(g.in, g.neto); }) || 0;
+    var maxDn = d3.max(meses, function (c) { var g = get(c); return Math.max(g.eg + g.ho, -g.neto); }) || 0;
+    var y = d3.scaleLinear().domain([-maxDn || -1, maxUp || 1]).nice().range([H - m.b, m.t]);
+    var svg = d3.select(el).append('svg').attr('width', '100%').attr('viewBox', '0 0 ' + W + ' ' + H);
+    var ticks = y.ticks(6);
+    svg.append('g').selectAll('line').data(ticks).join('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y).attr('y2', y)
+      .style('stroke', function (v) { return v === 0 ? 'var(--muted)' : 'var(--grid)'; });
+    svg.append('g').selectAll('text').data(ticks).join('text').attr('x', m.l - 6).attr('y', y).attr('dy', '0.32em').attr('text-anchor', 'end')
+      .text(function (v) { return (v < 0 ? '−' : '') + fmtM(Math.abs(v)).replace(',0', ''); });
+    var every = Math.ceil(meses.length / Math.max(1, Math.floor((W - m.l) / 46)));
+    svg.append('g').selectAll('text').data(meses).join('text').attr('x', function (c) { return x(c) + x.bandwidth() / 2; }).attr('y', H - 8)
+      .attr('text-anchor', 'middle').text(function (c, i) { return i % every === 0 ? fmtMes(c) : ''; });
+    var tt = tooltip(el.closest('.card'));
+    var bw = x.bandwidth();
+    meses.forEach(function (c) {
+      var g = get(c);
+      if (g.in) svg.append('rect').attr('x', x(c)).attr('width', bw).attr('y', y(g.in)).attr('height', Math.max(0, y(0) - y(g.in))).attr('rx', 3).style('fill', COL.in);
+      var y0 = 0;
+      [['eg', COL.eg], ['ho', COL.ho]].forEach(function (k) {
+        var v = g[k[0]]; if (!v) return;
+        svg.append('rect').attr('x', x(c)).attr('width', bw).attr('y', y(-y0)).attr('height', Math.max(0, y(-(y0 + v)) - y(-y0)))
+          .style('fill', k[1]).style('stroke', 'var(--panel)').style('stroke-width', 2);
+        y0 += v;
+      });
+    });
+    var line = d3.line().x(function (c) { return x(c) + bw / 2; }).y(function (c) { return y(get(c).neto); });
+    svg.append('path').attr('d', line(meses)).style('fill', 'none').style('stroke', 'var(--fg)').style('stroke-width', 2);
+    meses.forEach(function (c) {
+      var g = get(c);
+      svg.append('circle').attr('cx', x(c) + bw / 2).attr('cy', y(g.neto)).attr('r', 4.5)
+        .style('fill', g.neto < 0 ? 'var(--bad)' : 'var(--fg)').style('stroke', 'var(--panel)').style('stroke-width', 2);
+      svg.append('rect').attr('x', x(c) - x.step() * x.paddingInner() / 2).attr('width', x.step()).attr('y', m.t).attr('height', H - m.b - m.t).style('fill', 'transparent')
+        .on('mousemove', function (ev) {
+          var lines = [[COL.in, 'Ingresos: ' + fmtM(g.in)], [COL.eg, 'Egresos: ' + fmtM(g.eg)], [COL.ho, 'Honorarios: ' + fmtM(g.ho)],
+            [null, 'Resultado neto: ' + (g.neto < 0 ? '−' : '') + fmtM(Math.abs(g.neto))]];
+          if (g.nEst) lines.push([null, g.nEst + (g.nEst === 1 ? ' factura en USD estimada' : ' facturas en USD estimadas') + ' con el dólar del mes']);
+          if (onClick) lines.push([null, HINT_DET]);
+          tt.show(ev, fmtMes(c), lines);
+        }).on('mouseleave', tt.hide).attr('class', 'clickable').on('click', function () { tt.hide(); if (onClick) onClick(c); });
+    });
+  }
+
+  // Barras horizontales con signo (resultado neto por área)
+  function netoBars(el, rows, onClick) {
+    el.replaceChildren();
+    if (!rows.length) return empty(el);
+    var W = Math.max(280, el.clientWidth), rowH = 26, labelW = Math.min(190, Math.max(90, W * 0.34)), valW = 74;
+    var H = rows.length * rowH + 6;
+    var lo = Math.min(0, d3.min(rows, function (r) { return r.neto; })), hi = Math.max(0, d3.max(rows, function (r) { return r.neto; }));
+    var x = d3.scaleLinear().domain([lo, hi || 1]).range([labelW + (lo < 0 ? valW : 0), W - valW]);
+    var svg = d3.select(el).append('svg').attr('width', '100%').attr('viewBox', '0 0 ' + W + ' ' + H);
+    var tt = tooltip(el.closest('.card'));
+    svg.append('line').attr('x1', x(0)).attr('x2', x(0)).attr('y1', 0).attr('y2', H).style('stroke', 'var(--muted)');
+    var maxChars = Math.floor(labelW / 7.4);
+    rows.forEach(function (r, i) {
+      var g = svg.append('g').attr('transform', 'translate(0,' + (i * rowH + 3) + ')').attr('class', 'clickable').on('click', function () { tt.hide(); onClick(r); });
+      g.append('text').attr('class', 'lbl').attr('x', labelW - 8).attr('y', rowH / 2 - 2).attr('dy', '0.32em').attr('text-anchor', 'end').text(truncate(r.label, maxChars));
+      var a = x(Math.min(0, r.neto)), b = x(Math.max(0, r.neto));
+      g.append('rect').attr('x', a).attr('y', 3).attr('height', rowH - 10).attr('width', Math.max(1, b - a)).attr('rx', 3)
+        .style('fill', r.neto < 0 ? 'var(--bad)' : COL.in);
+      var txt = (r.neto < 0 ? '−' : '') + fmtM(Math.abs(r.neto));
+      g.append('text').attr('x', r.neto < 0 ? a - 6 : b + 6).attr('y', rowH / 2 - 2).attr('dy', '0.32em').attr('text-anchor', r.neto < 0 ? 'end' : 'start').text(txt);
+      g.append('rect').attr('x', 0).attr('y', 0).attr('width', W).attr('height', rowH).style('fill', 'transparent')
+        .on('mousemove', function (ev) {
+          tt.show(ev, r.label, [[COL.in, 'Ingresos: ' + fmtM(r.in)], [COL.eg, 'Egresos: ' + fmtM(r.eg)], [COL.ho, 'Honorarios: ' + fmtM(r.ho)], [null, 'Resultado neto: ' + txt], [null, hintDim('area', r.label)]]);
+        }).on('mouseleave', tt.hide);
+    });
+  }
+
+  /* ---------- ir al detalle ---------- */
+  var HINT_DET = '↳ Clic: ver los movimientos';
+  var DIMF = { area: ['area', 'Todas'], cc: ['cc', 'Todos'], fin: ['fin', 'Todos'] };
+  function hintDim(dim, v) { return F[dim] === v ? HINT_DET : '↳ Clic: filtrar por ' + v + (dim === 'area' ? ' (ver sus centros)' : ''); }
+  // área, centro y financiamiento: el primer clic filtra; si ya está filtrado por ese valor, abre los movimientos
+  function drill(dim, v, sets) {
+    if (v === 'Otros') return;
+    if (F[dim] !== v) { var p = {}; p[dim] = v; if (dim === 'area') p.cc = 'Todos'; setF(p); return; }
+    abrirDetalle(sets, {}, null);
+  }
+  function setsGasto() { return F.tipo === 'eg' ? ['eg'] : F.tipo === 'ho' ? ['ho'] : ['eg', 'ho']; }
+  function setsNeto() { return ['in', 'eg', 'ho']; }
+
+  function topN(map, n) {
+    var arr = Array.from(map, function (e) { return { label: e[0], value: e[1] }; }).filter(function (d) { return d.value > 0; })
+      .sort(function (a, b) { return b.value - a.value; });
+    if (arr.length > n) {
+      var rest = arr.slice(n - 1).reduce(function (a, d) { return a + d.value; }, 0);
+      arr = arr.slice(0, n - 1).concat([{ label: 'Otros', value: rest }]);
+    }
+    return arr;
+  }
+
+  /* ---------- dibujo ---------- */
+  function setText(id, t) { document.getElementById(id).textContent = t; }
+
+  function drawNeto() {
+    // ingresos: solo área y meses (las facturas no usan los centros ni financiamientos del catálogo)
+    var sinIn = false;
+    var ing = applyFilters(raw.in), eg = applyFilters(raw.eg), ho = applyFilters(raw.ho);
+    // facturas cuyo centro no está en el catálogo: cuentan en total, meses y áreas; con filtro de centro o financiamiento quedan fuera
+    var fueraFil = (F.cc === 'Todos' && F.fin === 'Todos') ? [] : raw.in.filter(function (r) {
+      return !r.enCat && (F.area === 'Todas' || r.area === F.area) && (!F.desde || r.m >= F.desde) && (!F.hasta || r.m <= F.hasta) && (F.cc === 'Todos' || r.cc !== F.cc);
+    });
+    var aviso = document.getElementById('neto-aviso');
+    aviso.hidden = !((F.cc !== 'Todos' || F.fin !== 'Todos') && fueraFil.length);
+    aviso.textContent = aviso.hidden ? '' : fmtN(fueraFil.length) + (fueraFil.length === 1 ? ' factura' : ' facturas') + ' (' + fmtM(sum(fueraFil)) + ') tienen un centro de costo que no está en el catálogo y no entran en este filtro. Aparecen como «Fuera del catálogo» en el filtro de centro de costo y en el detalle de ingresos.';
+    var sIn = sum(ing), sEg = sum(eg), sHo = sum(ho), neto = sIn - sEg - sHo;
+    var ivaTxt = F.iva === 'con' ? 'con IVA' : 'sin IVA';
+    setText('k-in', sinIn ? '—' : fmtM(sIn));
+    var nEst = ing.filter(function (r) { return r.est; }).length;
+    setText('k-in-s', sinIn ? '—' : fmtN(ing.length) + ' facturas vigentes · ' + ivaTxt);
+    setText('k-sal', sinIn ? '—' : fmtM(sEg + sHo));
+    setText('k-sal-s', 'egresos (' + ivaTxt + ') + honorarios brutos');
+    var kn = document.getElementById('k-neto');
+    kn.textContent = sinIn ? '—' : (neto < 0 ? '−' : '') + fmtM(Math.abs(neto));
+    kn.className = 'v' + (sinIn ? '' : neto < 0 ? ' neg' : ' pos');
+    setText('k-neto-s', sinIn || !sIn ? '—' : 'margen ' + fmtP(neto / sIn) + ' de los ingresos');
+    var mIn = sumBy(ing, 'm'), mEg = sumBy(eg, 'm'), mHo = sumBy(ho, 'm'), mEst = sumBy(ing.filter(function (r) { return r.est; }), 'm', function () { return 1; });
+    var meses = Array.from(new Set(Array.from(mIn.keys()).concat(Array.from(mEg.keys()), Array.from(mHo.keys())))).filter(function (m) { return m !== 'Sin fecha'; }).sort();
+    var get = function (c) { var i = mIn.get(c) || 0, e = mEg.get(c) || 0, h = mHo.get(c) || 0; return { in: i, eg: e, ho: h, neto: i - e - h, nEst: mEst.get(c) || 0 }; };
+    var neg = meses.filter(function (c) { return get(c).neto < 0; });
+    setText('k-neg', sinIn ? '—' : fmtN(neg.length) + ' de ' + fmtN(meses.length));
+    setText('k-neg-s', sinIn ? '—' : neg.length ? neg.map(fmtMes).join(', ') : 'todos los meses con resultado positivo');
+    setText('n-neto', 'Ingresos (facturas vigentes por mes de emisión) hacia arriba; egresos y honorarios hacia abajo; la línea es el resultado neto. Montos ' + ivaTxt + '; facturas en USD y EUR convertidas a pesos según el SII' + (nEst ? ' (' + nEst + ' aún sin pesos SII, estimadas con el dólar del mes)' : '') + '.');
+    legend('lg-neto', [['Ingresos', COL.in], ['Egresos', COL.eg], ['Honorarios', COL.ho], ['Resultado neto', css('--fg')]]);
+    netoMensual(document.getElementById('ch-neto'), sinIn ? [] : meses, get, function (c) { abrirDetalle(setsNeto(), { m: c }, fmtMes(c)); });
+    var aIn = sumBy(ing, 'area'), aEg = sumBy(eg, 'area'), aHo = sumBy(ho, 'area');
+    var areas = Array.from(new Set(Array.from(aIn.keys()).concat(Array.from(aEg.keys()), Array.from(aHo.keys())))).map(function (a) {
+      var i = aIn.get(a) || 0, e = aEg.get(a) || 0, h = aHo.get(a) || 0; return { label: a, in: i, eg: e, ho: h, neto: i - e - h };
+    }).sort(function (a, b) { return b.neto - a.neto; });
+    netoBars(document.getElementById('ch-neto-area'), areas, function (r) { drill('area', r.label, setsNeto()); });
+    // tabla por centro de costo
+    var cIn = sumBy(ing, 'cc'), cEg = sumBy(eg, 'cc'), cHo = sumBy(ho, 'cc'), cArea = new Map();
+    ing.concat(eg, ho).forEach(function (r) { var a = cArea.get(r.cc) || new Set(); a.add(r.area); cArea.set(r.cc, a); });
+    var filas = Array.from(cArea.keys()).map(function (c) {
+      var i = cIn.get(c) || 0, e = cEg.get(c) || 0, h = cHo.get(c) || 0;
+      return { cc: c, area: Array.from(cArea.get(c)).sort().join(', '), in: i, eg: e, ho: h, neto: i - e - h };
+    });
+    filas.sort(function (a, b) { var x = a[sortNeto], y = b[sortNeto]; var r = typeof x === 'string' ? x.localeCompare(y, 'es') : x - y; return sortNetoAsc ? r : -r; });
+    var tbn = document.querySelector('#tbl-neto tbody'); tbn.replaceChildren();
+    filas.forEach(function (r) {
+      var tr = document.createElement('tr'); tr.style.cursor = 'pointer';
+      tr.title = hintDim('cc', r.cc).replace('↳ ', '');
+      tr.addEventListener('click', function () { drill('cc', r.cc, setsNeto()); });
+      [r.cc, r.area, fmtPeso(r.in), fmtPeso(r.eg), fmtPeso(r.ho), (r.neto < 0 ? '−' : '') + fmtPeso(Math.abs(r.neto))].forEach(function (v, k) {
+        var td = document.createElement('td'); td.textContent = v; if (k === 5) td.style.color = r.neto < 0 ? 'var(--bad)' : 'var(--ok)'; tr.appendChild(td);
+      });
+      tbn.appendChild(tr);
+    });
+    if (!filas.length) { var tr0 = document.createElement('tr'); var td0 = document.createElement('td'); td0.colSpan = 6; td0.textContent = 'Sin datos para estos filtros.'; tr0.appendChild(td0); tbn.appendChild(tr0); }
+    document.querySelectorAll('#tbl-neto th').forEach(function (th) {
+      if (th.dataset.k === sortNeto) th.setAttribute('aria-sort', sortNetoAsc ? 'ascending' : 'descending'); else th.removeAttribute('aria-sort');
+    });
+    var nFuera = raw.in.filter(function (r) { return !r.enCat; });
+    setText('n-neto-cc', 'Centro de costo de la factura cruzado con el catálogo' + (nFuera.length ? ' (' + fmtN(nFuera.length) + ' facturas tienen un centro que no está en el catálogo y aparecen como «Fuera del catálogo»)' : '') + '. Clic en un encabezado: ordenar. Clic en un centro: filtrar; otro clic: ver sus movimientos.');
+    var cardCli = document.getElementById('card-cli');
+    cardCli.hidden = !raw.mostrarClientes;
+    if (raw.mostrarClientes) {
+      var nCli = sumBy(ing, 'cli', function () { return 1; });
+      var cli = Array.from(sumBy(ing.filter(function (r) { return r.cli !== 'Sin dato'; }), 'cli'), function (e) { return { label: e[0], value: e[1] }; })
+        .sort(function (a, b) { return b.value - a.value; }).slice(0, 10)
+        .map(function (d) { return { label: d.label, vals: { v: d.value }, extra: [[null, fmtN(nCli.get(d.label) || 0) + ' facturas']] }; });
+      hBars(document.getElementById('ch-cli'), cli, [{ key: 'v', label: 'Ingresos', color: COL.in }], { share: sIn, onClick: function (r) { abrirDetalle(['in'], { cli: r.label }, r.label); } });
+    }
+  }
+
+  var sortNeto = 'neto', sortNetoAsc = false;
+  document.querySelectorAll('#tbl-neto th').forEach(function (th) {
+    th.addEventListener('click', function () {
+      var k = th.dataset.k;
+      if (sortNeto === k) sortNetoAsc = !sortNetoAsc; else { sortNeto = k; sortNetoAsc = k === 'cc' || k === 'area'; }
+      draw();
+    });
+  });
+  /* ---------- detalle de ingresos (Movimientos → Solo ingresos y neto) ---------- */
+  var sortIn = 'v', sortInAsc = false;
+  function drawIngresos() {
+    var sinIn = false;
+    var ing = applyFilters(raw.in), sIn = sum(ing);
+    var ivaTxt = F.iva === 'con' ? 'con IVA' : 'sin IVA';
+    // color fijo por área (orden alfabético de todas las áreas con facturas): no cambia al filtrar
+    // (se saltan el índigo y el rosado, que identifican egresos y honorarios; «Por clasificar» va en gris)
+    var sinClas = function (a) { return /^(por clasificar|sin dato)$/i.test(a); };
+    var todas = Array.from(uniq(raw.in, 'area')).filter(function (a) { return !sinClas(a); }).sort(function (a, b) { return a.localeCompare(b, 'es'); })
+      .concat(Array.from(uniq(raw.in, 'area')).filter(sinClas));
+    var colArea = function (a) { var i = todas.indexOf(a); return sinClas(a) || i < 0 || i >= PAL.length - 2 ? OTHER : PAL[i + 2]; };
+    var areasMes = todas.filter(function (a) { return ing.some(function (r) { return r.area === a; }); });
+    var mA = new Map(); ing.forEach(function (r) { if (r.m === 'Sin fecha') return; var k = r.m + '|' + r.area; mA.set(k, (mA.get(k) || 0) + r.monto); });
+    var nMes = sumBy(ing, 'm', function () { return 1; });
+    var meses = Array.from(uniq(ing, 'm')).filter(function (m) { return m !== 'Sin fecha'; }).sort();
+    legend('lg-in-mes', areasMes.map(function (a) { return [a, colArea(a)]; }));
+    setText('n-in-mes', 'Facturas vigentes por mes de emisión, ' + ivaTxt + '. Pasa el cursor para ver el detalle.');
+    stackedV(document.getElementById('ch-in-mes'), meses, areasMes.map(function (a) { return { key: a, label: a, color: colArea(a) }; }),
+      function (c, k) { return mA.get(c + '|' + k) || 0; }, { extra: function (c) { return [[null, fmtN(nMes.get(c) || 0) + ' facturas']]; }, onClick: function (c) { abrirDetalle(['in'], { m: c }, fmtMes(c)); } });
+    // área
+    var nArea = sumBy(ing, 'area', function () { return 1; });
+    var ar = Array.from(sumBy(ing, 'area'), function (e) { return { label: e[0], vals: { v: e[1] }, extra: [[null, fmtN(nArea.get(e[0]) || 0) + ' facturas']] }; })
+      .sort(function (a, b) { return b.vals.v - a.vals.v; });
+    hBars(document.getElementById('ch-in-area'), ar, [{ key: 'v', label: 'Ingresos', color: function (r) { return colArea(r.label); } }],
+      { share: sIn, hint: function (r) { return hintDim('area', r.label); }, onClick: function (r) { drill('area', r.label, ['in']); } });
+    // tipo de documento
+    var tdCol = [css('--c-4'), css('--c-3'), css('--c-5'), css('--c-6')];
+    var td = topN(sumBy(ing, 'td'), 4).map(function (d, i) { return Object.assign(d, { color: d.label === 'Otros' ? OTHER : tdCol[i % tdCol.length] }); });
+    donut(document.getElementById('ch-in-td'), td, { onClick: function (d) { abrirDetalle(['in'], { td: d.label }, d.label); } });
+    // centros
+    var nCc = sumBy(ing, 'cc', function () { return 1; });
+    var cc = Array.from(sumBy(ing, 'cc'), function (e) { return { label: e[0], vals: { v: e[1] }, extra: [[null, fmtN(nCc.get(e[0]) || 0) + ' facturas']] }; })
+      .sort(function (a, b) { return b.vals.v - a.vals.v; }).slice(0, 12);
+    hBars(document.getElementById('ch-in-cc'), cc, [{ key: 'v', label: 'Ingresos', color: COL.in }], { share: sIn, hint: function (r) { return hintDim('cc', r.label); }, onClick: function (r) { drill('cc', r.label, ['in']); } });
+    // moneda
+    var extMon = sumBy(ing, 'mon', function (r) { return r.ext || 0; }), nMon = sumBy(ing, 'mon', function () { return 1; });
+    var mon = Array.from(sumBy(ing, 'mon'), function (e) {
+      var ex = [[null, fmtN(nMon.get(e[0]) || 0) + ' facturas']];
+      if (e[0] !== 'CLP') ex.push([null, 'En ' + e[0] + ': ' + (extMon.get(e[0]) || 0).toLocaleString('es-CL', { maximumFractionDigits: 2 })]);
+      return { label: e[0], vals: { v: e[1] }, extra: ex };
+    }).sort(function (a, b) { return b.vals.v - a.vals.v; });
+    hBars(document.getElementById('ch-in-mon'), mon, [{ key: 'v', label: 'Ingresos', color: COL.in }], { share: sIn, onClick: function (r) { abrirDetalle(['in'], { mon: r.label }, 'Facturas en ' + r.label); } });
+    // tabla
+    var g = new Map();
+    ing.forEach(function (r) { var x = g.get(r.cc) || { cc: r.cc, areas: new Set(), n: 0, v: 0 }; x.areas.add(r.area); x.n++; x.v += r.monto; g.set(r.cc, x); });
+    var rows = Array.from(g.values()).map(function (x) { return { cc: x.cc, area: Array.from(x.areas).sort().join(', '), n: x.n, v: x.v, pct: sIn ? x.v / sIn : 0, prom: x.n ? x.v / x.n : 0 }; });
+    rows.sort(function (a, b) { var x = a[sortIn], y = b[sortIn]; var r = typeof x === 'string' ? x.localeCompare(y, 'es') : x - y; return sortInAsc ? r : -r; });
+    var tb = document.querySelector('#tbl-in tbody'); tb.replaceChildren();
+    rows.forEach(function (r) {
+      var tr = document.createElement('tr');
+      [r.cc, r.area, fmtN(r.n), fmtPeso(r.v), fmtP(r.pct), fmtPeso(r.prom)].forEach(function (v) { var td = document.createElement('td'); td.textContent = v; tr.appendChild(td); });
+      tr.style.cursor = 'pointer'; tr.title = hintDim('cc', r.cc).replace('↳ ', '');
+      tr.addEventListener('click', function () { drill('cc', r.cc, ['in']); });
+      tb.appendChild(tr);
+    });
+    if (!rows.length) { var tr = document.createElement('tr'); var td0 = document.createElement('td'); td0.colSpan = 6; td0.textContent = sinIn ? 'Las facturas no tienen centro ni financiamiento del catálogo: quita ese filtro.' : 'Sin datos para estos filtros.'; tr.appendChild(td0); tb.appendChild(tr); }
+    document.querySelectorAll('#tbl-in th').forEach(function (th) {
+      if (th.dataset.k === sortIn) th.setAttribute('aria-sort', sortInAsc ? 'ascending' : 'descending'); else th.removeAttribute('aria-sort');
+    });
+  }
+  document.querySelectorAll('#tbl-in th').forEach(function (th) {
+    th.addEventListener('click', function () {
+      var k = th.dataset.k;
+      if (sortIn === k) sortInAsc = !sortInAsc; else { sortIn = k; sortInAsc = k === 'cc' || k === 'area'; }
+      draw();
+    });
+  });
+
+  function draw() {
+    if (!raw) return;
+    // montos según «Sin IVA» / «Con IVA» (honorarios: siempre bruto)
+    var conIva = F.iva === 'con';
+    raw.eg.forEach(function (r) { r.monto = conIva ? r.total : r.total - (r.iva || 0); });
+    raw.in.forEach(function (r) { r.monto = conIva ? r.totalIva : r.neto; });
+    document.getElementById('f-iva').value = F.iva;
+    // filtro de tipo: con «Solo egresos» u «Solo honorarios» el otro conjunto queda vacío
+    var egAll = F.tipo === 'ho' || F.tipo === 'in' ? [] : raw.eg, hoAll = F.tipo === 'eg' || F.tipo === 'in' ? [] : raw.ho;
+    document.getElementById('f-tipo').value = F.tipo;
+    var ver = { todos: F.tipo === 'todos', gasto: F.tipo !== 'in', in: (F.tipo === 'in' || F.tipo === 'todos') && raw.inOk, salidas: F.tipo === 'todos' && raw.inOk, eg: F.tipo === 'todos' || F.tipo === 'eg', ho: F.tipo === 'todos' || F.tipo === 'ho', neto: (F.tipo === 'todos' || F.tipo === 'in') && raw.inOk };
+    document.querySelectorAll('[data-tipo]').forEach(function (e) { e.hidden = !ver[e.dataset.tipo]; });
+    var nombreTipo = F.tipo === 'eg' ? 'Egresos' : F.tipo === 'ho' ? 'Honorarios' : 'Egresos y honorarios';
+    document.getElementById('n-mes').textContent = nombreTipo + ' por mes. Pasa el cursor para ver el detalle.';
+    document.getElementById('n-fin').textContent = (F.tipo === 'todos' ? 'Egresos y honorarios juntos' : nombreTipo) + '. Clic: filtrar; otro clic: ver los movimientos.';
+    refreshFilters(egAll.concat(hoAll).concat(ver.neto ? raw.in : []));
+    var eg = applyFilters(egAll), ho = applyFilters(hoAll);
+    var sEg = sum(eg), sHo = sum(ho), total = sEg + sHo;
+
+    // KPIs
+    if (ver.neto) drawNeto();
+    if (ver.in) drawIngresos();
+    var ivaTxt = conIva ? 'con IVA' : 'sin IVA';
+    setText('k-total', fmtM(total));
+    document.querySelector('#k-total').nextElementSibling.textContent = 'egresos (' + ivaTxt + ') + honorarios brutos';
+    setText('k-eg', fmtM(sEg));
+    setText('k-eg-s', fmtN(eg.length) + ' movimientos' + (total && F.tipo === 'todos' ? ' · ' + fmtP(sEg / total) + ' del gasto' : ''));
+    setText('k-ho', fmtM(sHo));
+    var ret = ho.reduce(function (a, r) { return a + r.ret; }, 0);
+    setText('k-ho-s', fmtN(ho.length) + ' pagos · retención ' + fmtM(ret));
+    var per = uniq(ho, 'pid');
+    setText('k-per', fmtN(per.size));
+    setText('k-per-s', per.size ? 'promedio ' + fmtM(sHo / per.size) + ' por persona' : '—');
+    var pend = eg.filter(function (r) { return /pendiente|vencid|parcial/i.test(r.est); });
+    var venc = pend.filter(function (r) { return /vencid/i.test(r.est); });
+    setText('k-pend', fmtM(sum(pend)));
+    setText('k-pend-s', fmtN(pend.length) + ' movimientos · ' + fmtN(venc.length) + ' vencidos (' + fmtM(sum(venc)) + ')');
+    var conf = ho.filter(function (r) { return !/^pagado$/i.test(r.est); });
+    setText('k-conf', fmtM(sum(conf)));
+    setText('k-conf-s', fmtN(conf.length) + ' pagos sin confirmar como pagados');
+
+    var SER = [{ key: 'eg', label: 'Egresos', color: COL.eg }, { key: 'ho', label: 'Honorarios', color: COL.ho }]
+      .filter(function (x) { return F.tipo === 'todos' || x.key === F.tipo; });
+    var LEG = SER.map(function (x) { return [x.label, x.color]; });
+
+    // Mensual
+    var mEg = sumBy(eg, 'm'), mHo = sumBy(ho, 'm');
+    var meses = Array.from(new Set(Array.from(mEg.keys()).concat(Array.from(mHo.keys())))).filter(function (m) { return m !== 'Sin fecha'; }).sort();
+    legend('lg-mes', LEG);
+    stackedV(document.getElementById('ch-mes'), meses, SER, function (c, k) { return (k === 'eg' ? mEg : mHo).get(c) || 0; },
+      { onClick: function (c) { abrirDetalle(setsGasto(), { m: c }, fmtMes(c)); } });
+
+    // Área
+    var aEg = sumBy(eg, 'area'), aHo = sumBy(ho, 'area');
+    var areas = Array.from(new Set(Array.from(aEg.keys()).concat(Array.from(aHo.keys()))))
+      .map(function (a) { return { label: a, vals: { eg: aEg.get(a) || 0, ho: aHo.get(a) || 0 } }; })
+      .sort(function (a, b) { return (b.vals.eg + b.vals.ho) - (a.vals.eg + a.vals.ho); });
+    legend('lg-area', LEG);
+    hBars(document.getElementById('ch-area'), areas, SER, { share: total, hint: function (r) { return hintDim('area', r.label); }, onClick: function (r) { drill('area', r.label, setsGasto()); } });
+
+    // Financiamiento
+    var fin = topN(sumBy(eg.concat(ho), 'fin'), 8).map(function (d, i) { return Object.assign(d, { color: d.label === 'Otros' ? OTHER : PAL[(i + 2) % PAL.length] }); });
+    donut(document.getElementById('ch-fin'), fin, { hint: function (d) { return hintDim('fin', d.label); }, onClick: function (d) { drill('fin', d.label, setsGasto()); } });
+
+    // Centros de costo
+    var cEg = sumBy(eg, 'cc'), cHo = sumBy(ho, 'cc');
+    var ccs = Array.from(new Set(Array.from(cEg.keys()).concat(Array.from(cHo.keys()))))
+      .map(function (c) { return { label: c, vals: { eg: cEg.get(c) || 0, ho: cHo.get(c) || 0 } }; })
+      .sort(function (a, b) { return (b.vals.eg + b.vals.ho) - (a.vals.eg + a.vals.ho); }).slice(0, 12);
+    legend('lg-cc', LEG);
+    hBars(document.getElementById('ch-cc'), ccs, SER, { share: total, hint: function (r) { return hintDim('cc', r.label); }, onClick: function (r) { drill('cc', r.label, setsGasto()); } });
+
+    // Tipo de gasto (egresos)
+    var nTg = sumBy(eg, 'tg', function () { return 1; });
+    var tg = topN(sumBy(eg, 'tg'), 10).map(function (d) {
+      return { label: d.label, vals: { v: d.value }, extra: d.label === 'Otros' ? [] : [[null, fmtN(nTg.get(d.label) || 0) + ' movimientos']] };
+    });
+    hBars(document.getElementById('ch-tg'), tg, [{ key: 'v', label: 'Egresos', color: COL.eg }], { share: sEg, onClick: function (r) { abrirDetalle(['eg'], { tg: r.label }, r.label); } });
+
+    // Categoría (honorarios)
+    var perCat = new Map(); ho.forEach(function (r) { if (!perCat.has(r.cat)) perCat.set(r.cat, new Set()); if (r.pid) perCat.get(r.cat).add(r.pid); });
+    var cat = topN(sumBy(ho, 'cat'), 10).map(function (d) {
+      return { label: d.label, vals: { v: d.value }, extra: d.label === 'Otros' ? [] : [[null, fmtN(perCat.get(d.label) ? perCat.get(d.label).size : 0) + ' personas']] };
+    });
+    hBars(document.getElementById('ch-cat'), cat, [{ key: 'v', label: 'Honorarios', color: COL.ho }], { share: sHo, onClick: function (r) { abrirDetalle(['ho'], { cat: r.label }, r.label); } });
+
+    // Personas por mes
+    var pm = new Map(), pmMonto = sumBy(ho, 'm');
+    ho.forEach(function (r) { if (r.m === 'Sin fecha' || !r.pid) return; if (!pm.has(r.m)) pm.set(r.m, new Set()); pm.get(r.m).add(r.pid); });
+    var pmMeses = Array.from(pm.keys()).sort();
+    stackedV(document.getElementById('ch-per'), pmMeses, [{ key: 'p', label: 'Personas', color: COL.ho }],
+      function (c) { return pm.get(c).size; },
+      { height: 220, yFmt: fmtN, vFmt: fmtN, extra: function (c) { return [[null, 'Promedio: ' + fmtM((pmMonto.get(c) || 0) / pm.get(c).size) + ' por persona']]; },
+        onClick: function (c) { abrirDetalle(['ho'], { m: c }, fmtMes(c)); } });
+
+    // Proveedores
+    var cardProv = document.getElementById('card-prov');
+    cardProv.hidden = !raw.mostrarProveedores || F.tipo === 'ho';
+    if (raw.mostrarProveedores) {
+      var nProv = sumBy(eg, 'prov', function () { return 1; });
+      var prov = Array.from(sumBy(eg.filter(function (r) { return r.prov !== 'Sin dato'; }), 'prov'), function (e) { return { label: e[0], value: e[1] }; })
+        .sort(function (a, b) { return b.value - a.value; }).slice(0, 10)
+        .map(function (d) { return { label: d.label, vals: { v: d.value }, extra: [[null, fmtN(nProv.get(d.label) || 0) + ' movimientos']] }; });
+      hBars(document.getElementById('ch-prov'), prov, [{ key: 'v', label: 'Egresos', color: COL.eg }], { share: sEg, onClick: function (r) { abrirDetalle(['eg'], { prov: r.label }, r.label); } });
+    }
+
+    // Estado de pago
+    var estados = Array.from(new Set(eg.map(function (r) { return r.est; }).concat(ho.map(function (r) { return r.est; }))));
+    var order = function (e) { return /^pagado$/i.test(e) ? 0 : /parcial/i.test(e) ? 1 : /confirmar/i.test(e) ? 2 : /pendiente/i.test(e) ? 3 : /vencid/i.test(e) ? 4 : 5; };
+    estados.sort(function (a, b) { return order(a) - order(b); });
+    var estColor = function (e) { var o = order(e); return o === 0 ? css('--ok') : o === 1 ? css('--c-7') : o === 2 ? css('--c-4') : o === 3 ? css('--warn') : o === 4 ? css('--bad') : OTHER; };
+    var eEg = sumBy(eg, 'est'), eHo = sumBy(ho, 'est');
+    var estSer = estados.map(function (e) { return { key: e, label: e, color: estColor(e) }; });
+    legend('lg-est', estados.map(function (e) { return [e, estColor(e)]; }));
+    hBars(document.getElementById('ch-est'), [
+      { label: 'Egresos', vals: Object.fromEntries(estados.map(function (e) { return [e, eEg.get(e) || 0]; })) },
+      { label: 'Honorarios', vals: Object.fromEntries(estados.map(function (e) { return [e, eHo.get(e) || 0]; })) }
+    ].filter(function (r) { return d3.sum(Object.values(r.vals)) > 0; }), estSer, {
+      hint: '↳ Clic en un color: ver esos movimientos',
+      onClick: function (r, seg) { abrirDetalle([r.label === 'Egresos' ? 'eg' : 'ho'], seg ? { est: seg } : {}, r.label + (seg ? ' · ' + seg : '')); } });
+
+    // Tabla por centro de costo
+    var perCc = new Map(); ho.forEach(function (r) { if (!perCc.has(r.cc)) perCc.set(r.cc, new Set()); if (r.pid) perCc.get(r.cc).add(r.pid); });
+    var areaCc = new Map(); eg.concat(ho).forEach(function (r) { var a = areaCc.get(r.cc) || new Set(); a.add(r.area); areaCc.set(r.cc, a); });
+    var rows = Array.from(areaCc.keys()).map(function (c) {
+      var e = cEg.get(c) || 0, h = cHo.get(c) || 0;
+      return { cc: c, area: Array.from(areaCc.get(c)).sort().join(', '), eg: e, ho: h, total: e + h, pct: total ? (e + h) / total : 0, per: perCc.get(c) ? perCc.get(c).size : 0 };
+    });
+    rows.sort(function (a, b) { var x = a[sortKey], y = b[sortKey]; var r = typeof x === 'string' ? x.localeCompare(y, 'es') : x - y; return sortAsc ? r : -r; });
+    var tb = document.querySelector('#tbl-cc tbody'); tb.replaceChildren();
+    rows.forEach(function (r) {
+      var tr = document.createElement('tr');
+      [[r.cc], [r.area], [fmtPeso(r.eg), 'eg'], [fmtPeso(r.ho), 'ho'], [fmtPeso(r.total)], [fmtP(r.pct)], [fmtN(r.per), 'ho']].forEach(function (v) {
+        if (v[1] && F.tipo !== 'todos' && v[1] !== F.tipo) return;
+        var td = document.createElement('td'); td.textContent = v[0]; tr.appendChild(td);
+      });
+      tr.style.cursor = 'pointer'; tr.title = hintDim('cc', r.cc).replace('↳ ', '');
+      tr.addEventListener('click', function () { drill('cc', r.cc, setsGasto()); });
+      tb.appendChild(tr);
+    });
+    if (!rows.length) { var tr = document.createElement('tr'); var td = document.createElement('td'); td.colSpan = 7; td.textContent = 'Sin datos para estos filtros.'; tr.appendChild(td); tb.appendChild(tr); }
+    document.querySelectorAll('#tbl-cc th').forEach(function (th) {
+      if (th.dataset.k === sortKey) th.setAttribute('aria-sort', sortAsc ? 'ascending' : 'descending'); else th.removeAttribute('aria-sort');
+    });
+  }
+  document.querySelectorAll('#tbl-cc th').forEach(function (th) {
+    th.addEventListener('click', function () {
+      var k = th.dataset.k;
+      if (sortKey === k) sortAsc = !sortAsc; else { sortKey = k; sortAsc = k === 'cc' || k === 'area'; }
+      draw();
+    });
+  });
+
+  /* ---------- panel lateral con los movimientos ---------- */
+  var DET = { res: null, tab: null, req: 0, ver: 300, abierto: [] };
+  var NOMBRE_SET = { in: 'Ingresos', eg: 'Egresos', ho: 'Honorarios' };
+  var $d = function (id) { return document.getElementById(id); };
+  function abrirDetalle(sets, corte, etiqueta) {
+    sets = sets.filter(function (x) { return x !== 'in' || (raw && raw.inOk); });
+    var q = { sets: sets, area: F.area === 'Todas' ? '' : F.area, cc: F.cc === 'Todos' ? '' : F.cc, fin: F.fin === 'Todos' ? '' : F.fin,
+      desde: F.desde, hasta: F.hasta, iva: F.iva, corte: corte || {} };
+    var partes = [q.area, q.cc, q.fin ? 'Financiamiento ' + q.fin : '', etiqueta].filter(Boolean);
+    $d('det-t').textContent = partes.length ? partes.join(' › ') : 'Todos los movimientos';
+    var rango = F.desde || F.hasta ? (F.desde ? fmtMes(F.desde) : 'inicio') + ' a ' + (F.hasta ? fmtMes(F.hasta) : 'último mes') : 'todo el período';
+    $d('det-sub').textContent = sets.map(function (x) { return NOMBRE_SET[x]; }).join(', ') + ' · ' + rango + ' · montos ' + (F.iva === 'con' ? 'con IVA' : 'sin IVA');
+    $d('det-tabs').replaceChildren(); $d('det-q').value = '';
+    $d('det-body').replaceChildren(msgDet('Cargando movimientos…'));
+    $d('det').hidden = false; $d('det-velo').hidden = false; document.body.style.overflow = 'hidden';
+    $d('det-x').focus();
+    var id = ++DET.req;
+    var ok = function (res) { if (id !== DET.req) return; DET.res = res; DET.tab = null; DET.ver = 300; DET.abierto = []; pintarDetalle(); };
+    var err = function (e) { if (id !== DET.req) return; $d('det-body').replaceChildren(msgDet('No se pudo leer el detalle: ' + (e && e.message || e))); };
+    if (window.google && google.script && google.script.run) google.script.run.withSuccessHandler(ok).withFailureHandler(err).getDetalle(q);
+    else if (window.DASH_LOCAL_DETALLE) Promise.resolve().then(function () { return window.DASH_LOCAL_DETALLE(q); }).then(ok, err);
+  }
+  function cerrarDetalle() { $d('det').hidden = true; $d('det-velo').hidden = true; document.body.style.overflow = ''; DET.req++; }
+  function msgDet(t) { var p = document.createElement('p'); p.className = 'det-msg'; p.textContent = t; return p; }
+  function valDet(v) {
+    if (typeof v === 'number') return v.toLocaleString('es-CL', { maximumFractionDigits: 4 });
+    return String(v == null ? '' : v);
+  }
+  function filasVisibles(S) {
+    var q = keyOf($d('det-q').value || '');
+    if (!q) return S.rows;
+    return S.rows.filter(function (r) { return keyOf([r.s.ref, r.s.txt, r.s.sub, r.s.est].concat(r.f).join(' ')).indexOf(q) >= 0; });
+  }
+  function pintarDetalle() {
+    var res = DET.res, body = $d('det-body'), tabs = $d('det-tabs');
+    if (!res || !res.ok) { body.replaceChildren(msgDet(res && res.error || 'Sin respuesta.')); return; }
+    var keys = ['in', 'eg', 'ho'].filter(function (k) { return res.sets[k]; });
+    if (!keys.length) { body.replaceChildren(msgDet('Sin movimientos para esta selección.')); return; }
+    if (!DET.tab || keys.indexOf(DET.tab) < 0) DET.tab = keys.filter(function (k) { return res.sets[k].n; })[0] || keys[0];
+    tabs.replaceChildren();
+    if (keys.length > 1) keys.forEach(function (k) {
+      var S = res.sets[k], b = document.createElement('button'); b.type = 'button';
+      b.textContent = NOMBRE_SET[k] + (S.off ? '' : ' · ' + fmtN(S.n) + ' · ' + fmtM(S.suma));
+      b.setAttribute('aria-pressed', String(k === DET.tab));
+      b.addEventListener('click', function () { DET.tab = k; DET.ver = 300; DET.abierto = []; pintarDetalle(); });
+      tabs.appendChild(b);
+    });
+    var S = res.sets[DET.tab];
+    if (S.off) { body.replaceChildren(msgDet('El detalle de honorarios está desactivado en esta versión del dashboard.')); return; }
+    var filas = filasVisibles(S);
+    body.replaceChildren();
+    var res1 = document.createElement('p'); res1.className = 'det-mas';
+    res1.textContent = fmtN(S.n) + (S.n === 1 ? ' movimiento' : ' movimientos') + ' · ' + fmtPeso(S.suma) + (S.rows.length < S.n ? ' · se muestran los ' + fmtN(S.rows.length) + ' más recientes' : '') + ($d('det-q').value ? ' · ' + fmtN(filas.length) + ' coinciden con la búsqueda' : '');
+    body.appendChild(res1);
+    if (!filas.length) { body.appendChild(msgDet('Sin movimientos para esta selección.')); return; }
+    filas.slice(0, DET.ver).forEach(function (r, i) {
+      var d = document.createElement('div'); d.className = 'mov';
+      var l1 = document.createElement('div'); l1.className = 'l1';
+      var t = document.createElement('span'); t.className = 'txt'; t.textContent = r.s.txt || r.s.ref || '—';
+      var m = document.createElement('span'); m.className = 'mto'; m.textContent = fmtPeso(r.s.monto);
+      l1.append(t, m);
+      var l2 = document.createElement('div'); l2.className = 'l2';
+      var a = document.createElement('span'); a.textContent = [r.s.fecha, r.s.ref].filter(Boolean).join(' · ');
+      var b = document.createElement('span'); b.className = 'sp'; b.textContent = r.s.sub || '';
+      l2.append(a, b);
+      if (r.s.est) { var e = document.createElement('span'); e.className = 'est'; e.textContent = r.s.est; l2.appendChild(e); }
+      d.append(l1, l2);
+      var clave = DET.tab + '|' + r.s.ref + '|' + i;
+      var dl = null;
+      var abrir = function () {
+        dl = document.createElement('dl');
+        S.cols.forEach(function (c, j) {
+          var v = r.f[j]; if (v === '' || v == null) return;
+          var dt = document.createElement('dt'); dt.textContent = c;
+          var dd = document.createElement('dd');
+          if (/^https?:\/\//i.test(String(v))) { var ln = document.createElement('a'); ln.href = v; ln.target = '_blank'; ln.rel = 'noopener'; ln.textContent = 'Abrir ↗'; dd.appendChild(ln); }
+          else dd.textContent = valDet(v);
+          dl.append(dt, dd);
+        });
+        dl.addEventListener('click', function (ev) { ev.stopPropagation(); });
+        d.appendChild(dl);
+      };
+      if (DET.abierto.indexOf(clave) >= 0) abrir();
+      d.addEventListener('click', function () {
+        var k = DET.abierto.indexOf(clave);
+        if (k >= 0) { DET.abierto.splice(k, 1); if (dl) { dl.remove(); dl = null; } } else { DET.abierto.push(clave); abrir(); }
+      });
+      body.appendChild(d);
+    });
+    if (filas.length > DET.ver) {
+      var mas = document.createElement('button'); mas.type = 'button'; mas.className = 'det-x'; mas.style.fontSize = '.85rem';
+      mas.textContent = 'Mostrar ' + fmtN(Math.min(300, filas.length - DET.ver)) + ' más';
+      mas.addEventListener('click', function () { DET.ver += 300; pintarDetalle(); });
+      body.appendChild(mas);
+    }
+  }
+  $d('det-x').addEventListener('click', cerrarDetalle);
+  $d('det-velo').addEventListener('click', cerrarDetalle);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$d('det').hidden) cerrarDetalle(); });
+  var tq; $d('det-q').addEventListener('input', function () { clearTimeout(tq); tq = setTimeout(function () { DET.ver = 300; pintarDetalle(); }, 150); });
+  $d('det-csv').addEventListener('click', function () {
+    if (!DET.res || !DET.res.ok || !DET.tab) return;
+    var S = DET.res.sets[DET.tab]; if (!S || S.off) return;
+    var esc = function (v) { v = v == null ? '' : String(v); return /[";\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    var lineas = [S.cols.map(esc).join(';')].concat(filasVisibles(S).map(function (r) { return r.f.map(function (v) { return esc(typeof v === 'number' ? String(v).replace('.', ',') : v); }).join(';'); }));
+    var blob = new Blob(['\ufeff' + lineas.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+    a.download = (NOMBRE_SET[DET.tab] + ' ' + $d('det-t').textContent).replace(/[\\/:*?"<>|›]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) + '.csv';
+    document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  });
+
+  /* ---------- tema claro / oscuro ---------- */
+  function setTheme(t) {
+    if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+    else { t = 'auto'; document.documentElement.removeAttribute('data-theme'); }
+    document.querySelectorAll('.theme button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.t === t)); });
+    try { localStorage.setItem('demo-dash-tema', t); } catch (e) {}
+  }
+  document.querySelectorAll('.theme button').forEach(function (b) { b.addEventListener('click', function () { setTheme(b.dataset.t); }); });
+  var temaGuardado = 'auto';
+  try { temaGuardado = localStorage.getItem('demo-dash-tema') || 'auto'; } catch (e) {}
+  setTheme(temaGuardado);
+
+  /* ---------- carga de datos ---------- */
+  function status(text, err) { var el = document.getElementById('status'); el.textContent = text; el.className = err ? 'err' : ''; }
+
+  function receive(res) {
+    var hora = new Date(res.at).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' });
+    var errs = [];
+    if (res.egresos.status !== 'ok') errs.push('egresos: ' + res.egresos.message);
+    if (res.honorarios.status !== 'ok') errs.push('honorarios: ' + res.honorarios.message);
+    var fac = res.facturas || { status: 'off' };
+    if (fac.status === 'error') errs.push('facturas de venta: ' + fac.message);
+    status(errs.length ? 'No se pudo leer ' + errs.join(' · ') : 'Última lectura: ' + hora + ' · se actualiza cada minuto' + (fac.status === 'off' ? ' · Ingresos: falta configurar la planilla de facturas' : ''), errs.length > 0);
+    var sig = JSON.stringify([res.egresos, res.honorarios, fac, res.mostrarProveedores, res.mostrarClientes]);
+    if (sig === lastSig) return;
+    lastSig = sig;
+    var eg = res.egresos.rows || [], ho = res.honorarios.rows || [];
+    // ingresos: el campo del centro se guarda aparte para no mezclarlo con los centros del catálogo
+    var ing = (fac.rows || []).map(function (r) {
+      return { m: r.m, area: r.area, cli: r.cli || 'Sin dato', neto: r.neto, totalIva: r.total, est: r.est, monto: r.neto,
+        ccH: r.ccH || 'Sin dato', enCat: !!r.cc, cc: r.cc || 'Fuera del catálogo: ' + (r.ccH || 'sin centro'), fin: r.fin || 'Sin dato',
+        td: r.td || 'Sin dato', mon: r.mon || 'CLP', ext: r.ext || 0 };
+    });
+    eg.forEach(function (r) { r.total = r.monto; });
+    canon(eg.concat(ho).concat(ing), 'area'); canon(ing, 'td');
+    ['cc', 'fin'].forEach(function (f) { canon(eg.concat(ho).concat(ing), f); });
+    canon(eg, 'tg'); canon(eg, 'est'); canon(eg, 'prov'); canon(ho, 'cat'); canon(ho, 'est');
+    raw = { eg: eg, ho: ho, in: ing, inOk: fac.status === 'ok', mostrarProveedores: !!res.mostrarProveedores, mostrarClientes: !!res.mostrarClientes };
+    draw();
+  }
+  function load() {
+    if (window.google && google.script && google.script.run) {
+      google.script.run.withSuccessHandler(receive)
+        .withFailureHandler(function (e) { status('Error al leer las planillas: ' + (e && e.message || e), true); })
+        .getData();
+    } else if (window.DASH_LOCAL_DATA) {
+      receive(window.DASH_LOCAL_DATA());
+    }
+  }
+  var lastW = null, rt;
+  window.addEventListener('resize', function () {
+    var w = document.querySelector('.wrap').clientWidth;
+    if (w !== lastW) { lastW = w; clearTimeout(rt); rt = setTimeout(draw, 150); }
+  });
+  load();
+  setInterval(function () { if (!document.hidden) load(); }, POLL_MS);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) load(); });
+})();
+</script>
+<div class="wrap" style="padding-top:0"><footer class="pie"><span>Corporación Ejemplo · Administración y Finanzas</span><b>DEMO</b></footer></div>
+</body>
+</html>
